@@ -1,0 +1,31 @@
+{
+  "siteName": "Aykut Acarer · Apps",
+  "owner": "Aykut Acarer",
+  "contactEmail": "info.apps.acarer@gmail.com",
+  "apps": [
+    {
+      "slug": "onandoff",
+      "name": { "en": "On & Off", "tr": "On & Off", "de": "On & Off" },
+      "summary": { "en": "Rotation calendar. Set your rotation once and see every work day and day off for years ahead." },
+      "icon": "img/apps/onandoff.png",
+      "href": "https://aykutacarer.github.io/onandoff-site/",
+      "theme": null,
+      "stores": {
+        "appStore": { "status": "available", "url": "https://apps.apple.com/app/id6829474719" },
+        "googlePlay": { "status": "available", "url": "https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff" }
+      }
+    },
+    {
+      "slug": "breastfeed-button",
+      "name": { "en": "Breastfeed Button", "tr": "Emzirme Butonu", "de": "Stillknopf" },
+      "summary": { "en": "One big button for every feed. A feeding log that stays on your phone." },
+      "icon": "img/apps/breastfeed-button.svg",
+      "href": null,
+      "theme": "breastfeed-button",
+      "stores": {
+        "appStore": { "status": "none", "url": null },
+        "googlePlay": { "status": "soon", "url": null }
+      }
+    }
+  ]
+}

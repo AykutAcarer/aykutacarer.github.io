@@ -1,0 +1,15 @@
+{
+  "name": "aykutacarer.github.io",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Apps site of Aykut Acarer: app pages, privacy, terms and support for each app, shared Impressum",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs --preview",
+    "test": "node --test"
+  }
+}
