@@ -8,10 +8,10 @@
 <meta name="color-scheme" content="light dark">
 {{themeColor}}
 <link rel="icon" href="{{favicon}}">
-<link rel="stylesheet" href="{{root}}styles.css">
+{{alternates}}<link rel="stylesheet" href="{{root}}styles.css">
 </head>
 <body class="{{bodyClass}}">
-<a class="skip-link" href="#main" lang="en">Skip to content</a>
+<a class="skip-link" href="#main" lang="{{uiLang}}">{{skipLabel}}</a>
 {{header}}
 <main id="main">
 {{content}}

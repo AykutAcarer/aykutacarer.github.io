@@ -9,6 +9,10 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF6F4">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1E1719">
 <link rel="icon" href="../../img/apps/breastfeed-button.svg">
+<link rel="alternate" hreflang="en" href="../../breastfeed-button/privacy/">
+<link rel="alternate" hreflang="tr" href="../../tr/breastfeed-button/privacy/">
+<link rel="alternate" hreflang="de" href="../../de/breastfeed-button/privacy/">
+<link rel="alternate" hreflang="x-default" href="../../breastfeed-button/privacy/">
 <link rel="stylesheet" href="../../styles.css">
 </head>
 <body class="theme-breastfeed-button">
@@ -32,32 +36,72 @@
 <nav class="toc" aria-labelledby="toc-heading">
 <h2 id="toc-heading">Contents</h2>
 <ul>
-<li><a href="#responsible">1. Who is responsible</a></li><li><a href="#what-the-app-stores">2. What the app stores</a></li><li><a href="#where-data-is-stored">3. Where the data is stored</a></li>
+<li><a href="#responsible">1. Who is responsible</a></li>
+<li><a href="#stored-data">2. What the app stores</a></li>
+<li><a href="#storage">3. Where the data is stored</a></li>
+<li><a href="#received">4. What we receive</a></li>
+<li><a href="#permissions">5. Permissions</a></li>
+<li><a href="#retention">6. Retention and deletion</a></li>
+<li><a href="#rights">7. Your rights</a></li>
+<li><a href="#children">8. Children</a></li>
+<li><a href="#changes">9. Changes</a></li>
 </ul>
 </nav>
 
 <article class="legal">
-<section class="in-short" aria-labelledby="short-heading">
-<h2 id="short-heading">In short</h2>
+<section class="in-short" aria-labelledby="short">
+<h2 id="short">In short</h2>
 <p>Breastfeed Button has no account, no ads, no analytics and no internet access. Your records are stored on your device and never reach us.</p>
 </section>
 
 <h2 id="responsible" data-toc>1. Who is responsible</h2>
-<p>The developer named in the <a href="../../impressum/">Impressum</a>. Contact: <a href="mailto:info.apps.acarer@gmail.com">info.apps.acarer@gmail.com</a>.</p>
+<p>The developer of Breastfeed Button is the person named in the <a href="../../impressum/">Impressum</a>. Contact: <a href="mailto:info.apps.acarer@gmail.com">info.apps.acarer@gmail.com</a></p>
 
-<h2 id="what-the-app-stores" data-toc>2. What the app stores</h2>
-<p>Only what you enter or choose: feeding records (time, optional duration, source) and settings.</p>
-<p>Feeding times can be health-related information about you and your baby, which is why the app keeps them only on your device.</p>
+<h2 id="stored-data" data-toc>2. What the app stores</h2>
+<p>Only what you enter or choose: feeding records (the time of each feed, an optional duration, and whether it was logged in the app, from the widget or added later) and settings (reminder interval, notifications on/off, language, theme, and whether onboarding and the widget hint were completed).</p>
+<p>Feeding times can be health-related information about you and your baby. That is why the app keeps them only on your device.</p>
 
-<h2 id="where-data-is-stored" data-toc>3. Where the data is stored</h2>
-<h3 id="where-data-is-stored-android">On Android</h3>
-<p>A local database inside the app; the app has no internet permission.</p>
-<p>Android backup (by Google, controlled by you) may copy the app’s database to your Google account; we cannot access it.</p>
-<p>The home-screen widget shows the last and next feed to anyone who can see your phone.</p>
+<h2 id="storage" data-toc>3. Where the data is stored</h2>
+<h3 id="storage-android">On Android</h3>
+<p>All records and settings are stored in a local database inside the app. The app does not have the internet permission and cannot send data anywhere.</p>
+<p><strong>Android backup (by Google, controlled by you):</strong> if Android’s backup is turned on for your device, Android may copy the app’s database to your Google account, so your records can be restored on a new phone. This backup is done by the operating system, not by us; we cannot access it, and it is governed by Google’s privacy policy. You can turn backup off in your phone’s system settings (usually Settings › Google › Backup) and delete existing backups there.</p>
+<p><strong>Home-screen widget:</strong> if you add the widget, the last and next feeding times are visible on your home screen to anyone who can see your phone.</p>
+
+<h2 id="received" data-toc>4. What we receive</h2>
+<p>Nothing. We do not receive, collect, sell or share any personal data. There are no servers, no user accounts, no advertising and no analytics or tracking SDKs.</p>
+<h3 id="received-android">On Android</h3>
+<p>The app contains a notification library that includes a Firebase messaging component; it is not set up and cannot transmit data, because the app has no internet access.</p>
+<p><strong>Google Play:</strong> the app is distributed through Google Play. Google processes data under its own privacy policy, for example when you download the app. If you allow your device to share usage and diagnostics data with Google, Google may give developers aggregated, anonymous crash statistics.</p>
+
+<h2 id="permissions" data-toc>5. Permissions</h2>
+<h3 id="permissions-android">On Android</h3>
+<dl class="terms-list">
+<dt>Notifications</dt>
+<dd>To remind you when the next feed is due, if you set a reminder interval.</dd>
+<dt>Alarms &amp; reminders (exact alarms)</dt>
+<dd>So that the reminder arrives on time instead of being delayed by battery saving.</dd>
+<dt>Run at startup</dt>
+<dd>To restore the scheduled reminder after the phone restarts.</dd>
+<dt>Vibration</dt>
+<dd>For the reminder notification.</dd>
+</dl>
+<p>The app does not ask for location, contacts, camera, microphone, photos or any advertising identifier.</p>
+
+<h2 id="retention" data-toc>6. Retention and deletion</h2>
+<p>Data stays on your device until you delete it: in the app (History), by uninstalling the app, or by clearing the app’s storage in Android’s settings. Backups in your Google account are managed and deleted in your Google account or phone settings.</p>
+
+<h2 id="rights" data-toc>7. Your rights</h2>
+<p>Under the GDPR and, where applicable, the Turkish Personal Data Protection Law (KVKK), you have rights of access, rectification, erasure, restriction, data portability and objection. Because we do not hold any of your data, there is nothing we can show, correct or delete on our side; your data is fully under your control on your device. You can still contact us with any question, and you have the right to lodge a complaint with a data protection supervisory authority.</p>
+
+<h2 id="children" data-toc>8. Children</h2>
+<p>The app is intended for adults (parents and caregivers). It is not directed at children.</p>
+
+<h2 id="changes" data-toc>9. Changes</h2>
+<p>If this policy changes, the new version will be published on this page with a new date.</p>
 </article>
 </div>
 
-<nav class="app-links legal-links" aria-label="Breastfeed Button information">
+<nav class="app-links legal-links" aria-label="Breastfeed Button: more information">
 <ul>
 <li><a href="../../breastfeed-button/">Breastfeed Button</a></li>
 <li><a href="../../breastfeed-button/terms/">Terms of Use</a></li>
@@ -69,10 +113,13 @@
 </main>
 <footer class="site-footer" lang="en">
 <div class="wrap footer-row">
+<nav aria-label="Site information">
 <ul class="footer-links">
 <li><a href="../../impressum/">Impressum</a></li>
+<li><a href="../../privacy/">Website privacy</a></li>
 <li>Contact: <a href="mailto:info.apps.acarer@gmail.com">info.apps.acarer@gmail.com</a></li>
 </ul>
+</nav>
 <p class="copyright">© 2026 Aykut Acarer</p>
 </div>
 </footer>

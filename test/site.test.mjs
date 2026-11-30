@@ -1,20 +1,54 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, posix } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { isAppStoreUrl, isPlayStoreUrl, loadConfig, renderSite, validateConfig } from '../build.mjs';
+import {
+  LANGS,
+  isAppStoreUrl,
+  isPlayStoreUrl,
+  loadConfig,
+  loadIdentity,
+  main,
+  renderSite,
+  validateConfig,
+  validateIdentity,
+} from '../build.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
+const EXAMPLE = JSON.parse(readFileSync(join(ROOT, 'identity.example.json'), 'utf8'));
+
+// Made up. The tests never read identity.json of the repository.
+const VALID = {
+  name: 'Testa Beispiel',
+  street: 'Musterweg 1',
+  postalCode: '12345',
+  city: 'Musterstadt',
+  countryDe: 'Deutschland',
+  countryEn: 'Germany',
+  email: 'info.apps.acarer@gmail.com',
+  phone: '',
+  vatId: '',
+};
+
 const { config } = loadConfig();
-const site = renderSite(config, { year: 2026 });
+const site = renderSite(config, VALID, { year: 2026 });
 const pages = [...site].filter(([path]) => path.endsWith('.html'));
 const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf8'));
+const html = (path) => text(site.get(path));
 
-// Targets that the draft links to but SITE-1b builds: the TR and DE pages, Terms and Support.
-const PENDING = [/^tr\//, /^de\//, /^breastfeed-button\/terms\//, /^breastfeed-button\/support\//];
+const ROUTES = [
+  '',
+  'privacy/',
+  'breastfeed-button/',
+  'breastfeed-button/privacy/',
+  'breastfeed-button/terms/',
+  'breastfeed-button/support/',
+];
+const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
 
 const filesUnder = (dir) =>
   readdirSync(dir, { recursive: true, encoding: 'utf8' })
@@ -25,7 +59,7 @@ const filesUnder = (dir) =>
  * http(s) is allowed only as the href of an <a>, which loads nothing by itself. SVG namespace
  * declarations are names, not requests. Returns the external references that remain.
  */
-export function externalReferences(source, kind) {
+function externalReferences(source, kind) {
   let rest = source;
   if (kind === 'html' || kind === 'svg') {
     rest = rest
@@ -35,20 +69,17 @@ export function externalReferences(source, kind) {
   return [...rest.matchAll(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"')]*/gi)].map(([match]) => match);
 }
 
-const attributeValues = (html, name) =>
-  [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map(([, value]) => value);
+const attributeValues = (source, name) =>
+  [...source.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map(([, value]) => value);
 
-const idsOf = (html) => new Set(attributeValues(html, 'id'));
-
-/** Each internal href and src, resolved to a file of the site; "" when it does not resolve. */
-function internalTargets(path, html) {
+/** Each internal href and src, resolved to a file of the site. */
+function internalTargets(path, source) {
   const results = [];
-  for (const value of [...attributeValues(html, 'href'), ...attributeValues(html, 'src')]) {
+  for (const value of [...attributeValues(source, 'href'), ...attributeValues(source, 'src')]) {
     if (/^(https?:|mailto:)/.test(value)) continue;
     const [target, fragment] = value.split('#');
-    let file;
-    if (target === '') file = path;
-    else {
+    let file = path;
+    if (target !== '') {
       let joined = target.startsWith('/')
         ? posix.normalize(`./${target}`)
         : posix.normalize(posix.join(posix.dirname(path), target));
@@ -61,30 +92,103 @@ function internalTargets(path, html) {
 }
 
 describe('pages', () => {
-  it('builds the draft pages', () => {
-    assert.deepEqual(pages.map(([path]) => path).sort(), [
-      '404.html',
-      'breastfeed-button/index.html',
-      'breastfeed-button/privacy/index.html',
+  it('builds every page in English, Turkish and German, plus the Impressum and 404', () => {
+    const expected = [
+      ...LANGS.flatMap((lang) => ROUTES.map((route) => `${routeFor(lang, route)}index.html`)),
       'impressum/index.html',
-      'index.html',
-    ]);
+      '404.html',
+    ].sort();
+    assert.deepEqual(pages.map(([path]) => path).sort(), expected);
   });
 
   for (const [path, bytes] of pages) {
-    const html = text(bytes);
+    const source = text(bytes);
     it(`${path} has a lang, a title and exactly one h1`, () => {
-      assert.match(html, /<html lang="(en|tr|de)">/);
-      assert.match(html, /<title>[^<\s][^<]*<\/title>/);
-      assert.equal(html.match(/<h1\b/g)?.length ?? 0, 1);
+      assert.match(source, /<html lang="(en|tr|de)">/);
+      assert.match(source, /<title>[^<\s][^<]*<\/title>/);
+      assert.equal(source.match(/<h1\b/g)?.length ?? 0, 1);
     });
   }
 
-  it('marks the language of English parts on the German Impressum', () => {
-    const html = text(site.get('impressum/index.html'));
-    assert.match(html, /<html lang="de">/);
-    assert.match(html, /<section class="legal-notice" lang="en"/);
-    assert.match(html, /<header class="site-header" lang="en">/);
+  for (const lang of LANGS) {
+    for (const route of ROUTES) {
+      const path = `${routeFor(lang, route)}index.html`;
+      it(`${path} is in ${lang}, marks it in the switch and names its other languages`, () => {
+        const source = html(path);
+        assert.match(source, new RegExp(`<html lang="${lang}">`));
+        assert.match(source, new RegExp(`lang="${lang}" aria-current="page"`));
+        for (const other of [...LANGS, 'x-default']) {
+          assert.match(source, new RegExp(`<link rel="alternate" hreflang="${other}"`));
+        }
+      });
+    }
+  }
+
+  it('fills the Impressum from the identity, German with an English part', () => {
+    const source = html('impressum/index.html');
+    assert.match(source, /<html lang="de">/);
+    assert.match(source, /<section class="legal-notice" lang="en"/);
+    for (const field of ['name', 'street', 'postalCode', 'city', 'countryDe', 'countryEn']) {
+      assert.ok(source.includes(VALID[field]), field);
+    }
+    assert.doesNotMatch(source, /Telefon|Umsatzsteuer/);
+    const withPhone = text(renderSite(config, { ...VALID, phone: '+49 1', vatId: 'DE1' }).get('impressum/index.html'));
+    assert.match(withPhone, /Telefon: \+49 1/);
+    assert.match(withPhone, /Umsatzsteuer-Identifikationsnummer gemäß § 27a Umsatzsteuergesetz: DE1/);
+  });
+
+  it('puts Impressum, website privacy and contact in every footer', () => {
+    for (const [path, bytes] of pages) {
+      if (path === '404.html') continue;
+      const footer = text(bytes).split('<footer')[1];
+      assert.match(footer, /impressum\/"/, path);
+      assert.match(footer, /privacy\/"/, path);
+      assert.match(footer, /mailto:info\.apps\.acarer@gmail\.com/, path);
+    }
+  });
+
+  it('gives each legal page a version line and a table of contents', () => {
+    for (const lang of LANGS) {
+      for (const route of ['breastfeed-button/privacy/', 'breastfeed-button/terms/']) {
+        const source = html(`${routeFor(lang, route)}index.html`);
+        assert.match(source, /<p class="meta">(Version|Sürüm) 1\.0 · /, `${lang} ${route}`);
+        assert.ok((source.match(/<li><a href="#/g) ?? []).length >= 8, `${lang} ${route}`);
+      }
+    }
+  });
+
+  it('marks platform-specific parts with an Android subheading', () => {
+    const heading = { en: 'On Android', tr: "Android'de", de: 'Unter Android' };
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, 'breastfeed-button/privacy/')}index.html`);
+      assert.equal(source.match(new RegExp(`<h3 id="[a-z-]+-android">${heading[lang]}</h3>`, 'g'))?.length, 3);
+    }
+  });
+});
+
+describe('copy rules', () => {
+  const uiPages = LANGS.flatMap((lang) => [
+    `${routeFor(lang, '')}index.html`,
+    `${routeFor(lang, 'breastfeed-button/')}index.html`,
+  ]);
+
+  it('never says records stay on the phone (D36) on the home and app pages', () => {
+    for (const path of uiPages) {
+      assert.doesNotMatch(html(path), /stays? on your (phone|device)|telefonunda kal|cihazında kal|bleib\w* auf deinem/i, path);
+    }
+  });
+
+  it('offers no left/right side option', () => {
+    for (const path of uiPages) {
+      assert.doesNotMatch(html(path), /\bside\b|taraf|Seite\b/i, path);
+    }
+  });
+
+  it('uses the agreed home lines', () => {
+    assert.match(html('index.html'), /<h1>Small, calm apps\. No ads, no accounts\.<\/h1>/);
+    assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Reklam yok, hesap yok\.<\/h1>/);
+    assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Keine Werbung, kein Konto\.<\/h1>/);
+    assert.match(html('index.html'), /One big button for every feed\. No account, no ads\./);
   });
 });
 
@@ -113,26 +217,46 @@ describe('no external requests', () => {
 });
 
 describe('internal links', () => {
-  const broken = [];
-  const pending = [];
-  for (const [path, bytes] of pages) {
-    const html = text(bytes);
-    for (const { value, file, fragment } of internalTargets(path, html)) {
-      const where = `${path} → ${value}`;
-      if (!site.has(file)) {
-        (PENDING.some((pattern) => pattern.test(file)) ? pending : broken).push(where);
-      } else if (fragment && file.endsWith('.html') && !idsOf(text(site.get(file))).has(fragment)) {
-        broken.push(`${where} (no id "${fragment}")`);
+  it('resolve to a built file and, with a fragment, to an id on it', () => {
+    const broken = [];
+    for (const [path, bytes] of pages) {
+      for (const { value, file, fragment } of internalTargets(path, text(bytes))) {
+        if (!site.has(file)) broken.push(`${path} → ${value}`);
+        else if (fragment && !attributeValues(html(file), 'id').includes(fragment)) {
+          broken.push(`${path} → ${value} (no id "${fragment}")`);
+        }
       }
     }
-  }
-
-  it('resolve to a built file (and anchor)', () => {
     assert.deepEqual(broken, []);
   });
+});
 
-  it('pending targets of SITE-1b (TR, DE, Terms, Support)', { todo: 'built in SITE-1b' }, () => {
-    assert.deepEqual(pending, []);
+describe('identity', () => {
+  it('rejects placeholders and missing fields without repeating the values', () => {
+    assert.deepEqual(validateIdentity(VALID, EXAMPLE), []);
+    const problems = validateIdentity({ ...VALID, name: EXAMPLE.name, city: 'YOUR CITY', email: 'x' }, EXAMPLE);
+    assert.equal(problems.length, 3);
+    assert.ok(problems.every((problem) => !problem.includes('YOUR')));
+    assert.deepEqual(loadIdentity(join(ROOT, 'does-not-exist.json'), EXAMPLE).problems.length, 1);
+  });
+
+  it('refuses to build without identity.json', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'apps-site-'));
+    try {
+      cpSync(join(ROOT, 'site.config.json'), join(root, 'site.config.json'));
+      const errors = [];
+      const code = await main([], { root, log: () => {}, error: (line) => errors.push(line) });
+      assert.equal(code, 1);
+      assert.match(errors.join('\n'), /identity\.json not found/);
+      writeFileSync(join(root, 'identity.json'), JSON.stringify(EXAMPLE));
+      assert.equal(await main([], { root, log: () => {}, error: () => {} }), 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps identity.json out of git', () => {
+    assert.match(readFileSync(join(ROOT, '.gitignore'), 'utf8'), /^identity\.json$/m);
   });
 });
 
@@ -156,18 +280,29 @@ describe('config', () => {
     assert.ok(!isPlayStoreUrl('https://play.google.com/store/apps/details?id=x&ref=1'));
   });
 
-  it('shows a store badge only where the app is available', () => {
-    const bf = text(site.get('breastfeed-button/index.html'));
-    assert.doesNotMatch(bf, /badge-placeholder/);
-    assert.match(bf, /Coming soon to Google Play/);
-    assert.doesNotMatch(bf, /App Store/);
-    const all = text(renderSite(config, { allBadges: true }).get('breastfeed-button/index.html'));
+  it('shows no badge while Google Play is "soon" and the App Store "none"', () => {
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
+      assert.doesNotMatch(source, /badge-placeholder/);
+      assert.match(source, /<p class="availability">/);
+      assert.doesNotMatch(source, /App Store/);
+    }
+    const all = text(renderSite(config, VALID, { allBadges: true }).get('breastfeed-button/index.html'));
     assert.equal(all.match(/class="badge-placeholder"/g).length, 2);
   });
 
-  it('keeps On & Off a card that links to its own site', () => {
-    const home = text(site.get('index.html'));
-    assert.match(home, /href="https:\/\/aykutacarer\.github\.io\/onandoff-site\/"/);
+  it('keeps On & Off a card that links only to its own site', () => {
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, '')}index.html`);
+      assert.match(source, /<a href="https:\/\/aykutacarer\.github\.io\/onandoff-site\/">On &amp; Off<\/a>/);
+      assert.doesNotMatch(source, /apps\.apple\.com|play\.google\.com/);
+    }
     assert.ok(![...site.keys()].some((path) => path.startsWith('onandoff/')));
+  });
+
+  it('ships the On & Off icon at 256 px', () => {
+    const png = site.get('img/apps/onandoff.png');
+    assert.equal(png.readUInt32BE(16), 256);
+    assert.equal(png.readUInt32BE(20), 256);
   });
 });

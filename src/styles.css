@@ -918,3 +918,65 @@ a:hover {
     margin-left: calc(13rem + var(--s8));
   }
 }
+
+/* ---------- SITE-1b additions ---------- */
+
+/* Permissions: name, then what it is for. */
+.terms-list {
+  margin: 0 0 var(--s4);
+}
+
+.terms-list dt {
+  margin-top: var(--s3);
+  font-weight: 700;
+}
+
+.terms-list dd {
+  margin: 0;
+}
+
+.legal strong {
+  font-weight: 700;
+}
+
+/* Support */
+.support-title {
+  margin-top: var(--s3);
+}
+
+.contact-box {
+  padding: var(--s4) var(--s5);
+  background: var(--panel, var(--surface));
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+}
+
+.faq h2 {
+  margin: var(--s6) 0 var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.faq p {
+  margin: 0;
+}
+
+.prose .crumbs {
+  margin-top: var(--s6);
+}
+
+.prose .support-title {
+  margin-top: var(--s3);
+}
+
+/* The first heading of a legal text lines up with the top of the contents list. */
+.legal > h2:first-child,
+.legal > .in-short:first-child {
+  margin-top: 0;
+}
+
+/* Rose on soft pink is 4.40:1, below AA: links on the pink panel use the text colour. */
+.contact-box a,
+.in-short a {
+  color: var(--text);
+}

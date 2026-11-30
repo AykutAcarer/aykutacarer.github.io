@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Renders the apps site from src/ and site.config.json into docs/, with no dependencies.
-//   node build.mjs             writes docs/ (served by GitHub Pages from main /docs)
-//   node build.mjs --preview   writes preview/ (git-ignored) and serves it on http://127.0.0.1:4173
+// Renders the apps site from src/, site.config.json and identity.json into docs/, with no dependencies.
+//   node build.mjs                        validates identity.json and writes docs/ (GitHub Pages: main /docs)
+//   node build.mjs --preview              uses identity.example.json, writes preview/ (git-ignored) and
+//                                         serves it on http://127.0.0.1:4173
 //   node build.mjs --preview --no-serve   writes preview/ only
-// Draft (SITE-1a): English pages only. Turkish and German pages, the Terms and Support pages and the
-// identity.json check for the Impressum follow in SITE-1b.
+//   --all-badges                          shows every store as available, to review the released layout
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -13,18 +13,80 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, 'src');
 const CONFIG_PATH = join(HERE, 'site.config.json');
+const EXAMPLE_PATH = join(HERE, 'identity.example.json');
 
 export const LANGS = ['en', 'tr', 'de'];
 const LANG_NAMES = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
-const STORES = {
-  appStore: { platform: 'iOS', store: 'the App Store', badgeAlt: 'Download on the App Store' },
-  googlePlay: { platform: 'Android', store: 'Google Play', badgeAlt: 'Get it on Google Play' },
-};
+
+/* ---------- Identity (Impressum) ---------- */
+
+const REQUIRED = ['name', 'street', 'postalCode', 'city', 'countryDe', 'countryEn', 'email'];
+const OPTIONAL = ['phone', 'vatId'];
+const MUST_DIFFER_FROM_EXAMPLE = ['name', 'street', 'postalCode', 'city'];
+const PLACEHOLDER_MARKS = ['YOUR', 'STREET', 'CITY', '{{', '}}'];
+const PLAUSIBLE_EMAIL = /^[^\s@<>"']+@[^\s@<>"'.]+(\.[^\s@<>"'.]+)+$/;
+
+/** Everything wrong with the identity, as messages. The values themselves are never repeated. */
+export function validateIdentity(identity, example) {
+  if (typeof identity !== 'object' || identity === null || Array.isArray(identity)) {
+    return ['identity.json must be a JSON object.'];
+  }
+  const problems = [];
+  for (const field of [...REQUIRED, ...OPTIONAL]) {
+    const value = identity[field];
+    const required = REQUIRED.includes(field);
+    if (value === undefined || value === null) {
+      if (required) problems.push(`"${field}" is missing.`);
+      continue;
+    }
+    if (typeof value !== 'string') {
+      problems.push(`"${field}" must be text.`);
+      continue;
+    }
+    if (value.trim() === '') {
+      if (required) problems.push(`"${field}" is empty.`);
+      continue;
+    }
+    if (MUST_DIFFER_FROM_EXAMPLE.includes(field) && value.trim() === example[field]) {
+      problems.push(`"${field}" still has the value of identity.example.json.`);
+    } else if (PLACEHOLDER_MARKS.some((mark) => value.includes(mark))) {
+      problems.push(`"${field}" still looks like a placeholder.`);
+    }
+  }
+  const { email } = identity;
+  if (typeof email === 'string' && email.trim() !== '' && !PLAUSIBLE_EMAIL.test(email.trim())) {
+    problems.push('"email" is not a plausible address.');
+  }
+  return problems;
+}
+
+/** Reads the identity file. Returns the identity (trimmed), or the problems that stop the build. */
+export function loadIdentity(path, example) {
+  if (!existsSync(path)) {
+    return { problems: ['identity.json not found. Copy identity.example.json to it and fill it in.'] };
+  }
+  let identity;
+  try {
+    identity = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return { problems: ['identity.json is not valid JSON.'] };
+  }
+  const problems = validateIdentity(identity, example);
+  if (problems.length > 0) return { problems };
+  return {
+    identity: Object.fromEntries(
+      Object.entries(identity).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]),
+    ),
+  };
+}
+
+/* ---------- Config ---------- */
+
+const STORES = { appStore: 'iOS', googlePlay: 'Android' };
 const STATUSES = ['available', 'soon', 'none'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ASSET = /^img\/apps\/[a-z0-9-]+\.(png|svg)$/;
 const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
-const PLAUSIBLE_EMAIL = /^[^\s@<>"']+@[^\s@<>"'.]+(\.[^\s@<>"'.]+)+$/;
 
 // Theme colour of the browser UI, per theme: [light, dark].
 const THEME_COLOR = {
@@ -97,13 +159,12 @@ export function validateConfig(config) {
     if (!SLUG.test(app?.slug ?? '')) problems.push(`${at}.slug must be lower-case words joined by "-".`);
     else if (slugs.has(app.slug)) problems.push(`${at}.slug "${app.slug}" is used twice.`);
     else slugs.add(app.slug);
-    for (const lang of LANGS) {
-      if (typeof app?.name?.[lang] !== 'string' || app.name[lang].trim() === '') {
-        problems.push(`${at}.name.${lang} is missing.`);
+    for (const field of ['name', 'summary']) {
+      for (const lang of LANGS) {
+        if (typeof app?.[field]?.[lang] !== 'string' || app[field][lang].trim() === '') {
+          problems.push(`${at}.${field}.${lang} is missing.`);
+        }
       }
-    }
-    if (typeof app?.summary?.en !== 'string' || app.summary.en.trim() === '') {
-      problems.push(`${at}.summary.en is missing.`);
     }
     if (!ASSET.test(app?.icon ?? '')) problems.push(`${at}.icon must be a path like img/apps/<slug>.svg.`);
     if (app?.href !== null && safeUrl(app?.href) === null) {
@@ -138,13 +199,143 @@ export function loadConfig(path = CONFIG_PATH) {
   return problems.length > 0 ? { problems } : { config };
 }
 
+/* ---------- Words of the shared parts ---------- */
+
+const UI = {
+  en: {
+    skip: 'Skip to content',
+    language: 'Language',
+    footer: 'Site information',
+    impressum: 'Impressum',
+    websitePrivacy: 'Website privacy',
+    contact: 'Contact',
+    platforms: 'Platforms',
+    soon: 'coming soon',
+    opensSite: (name) => `Opens the ${name} website`,
+    comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
+    badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
+    badgePlaceholder: 'badge placeholder',
+    appLinks: (name) => `${name}: more information`,
+    breadcrumb: 'Breadcrumb',
+  },
+  tr: {
+    skip: 'İçeriğe geç',
+    language: 'Dil',
+    footer: 'Site bilgileri',
+    impressum: 'Künye (Impressum)',
+    websitePrivacy: 'Web sitesi gizliliği',
+    contact: 'İletişim',
+    platforms: 'Platformlar',
+    soon: 'yakında',
+    opensSite: (name) => `${name} web sitesini açar`,
+    comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
+    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den alın" },
+    badgePlaceholder: 'rozet yer tutucusu',
+    appLinks: (name) => `${name}: daha fazla bilgi`,
+    breadcrumb: 'Konum',
+  },
+  de: {
+    skip: 'Zum Inhalt springen',
+    language: 'Sprache',
+    footer: 'Informationen zur Website',
+    impressum: 'Impressum',
+    websitePrivacy: 'Datenschutz der Website',
+    contact: 'Kontakt',
+    platforms: 'Plattformen',
+    soon: 'bald verfügbar',
+    opensSite: (name) => `Öffnet die Website von ${name}`,
+    comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
+    badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
+    badgePlaceholder: 'Platzhalter für das Store-Logo',
+    appLinks: (name) => `${name}: weitere Informationen`,
+    breadcrumb: 'Pfad',
+  },
+};
+
+/* ---------- Pages ---------- */
+
+const PAGES = [
+  {
+    key: 'home',
+    route: '',
+    template: (lang) => `home.${lang}.html`,
+    meta: (config) => ({
+      en: { title: config.siteName, description: 'Small, calm apps for iPhone and Android. No ads, no accounts.' },
+      tr: { title: config.siteName, description: 'iPhone ve Android için küçük, sakin uygulamalar. Reklam yok, hesap yok.' },
+      de: { title: config.siteName, description: 'Kleine, ruhige Apps für iPhone und Android. Keine Werbung, kein Konto.' },
+    }),
+  },
+  {
+    key: 'website-privacy',
+    route: 'privacy/',
+    template: (lang) => `privacy.${lang}.html`,
+    meta: (config) => ({
+      en: { title: `Website privacy — ${config.siteName}`, description: 'How this website handles data: hosting on GitHub Pages, no cookies, no analytics, no external content.' },
+      tr: { title: `Web sitesi gizliliği — ${config.siteName}`, description: 'Bu web sitesi verileri nasıl işler: GitHub Pages barındırma, çerez yok, analiz yok, dış içerik yok.' },
+      de: { title: `Datenschutz der Website — ${config.siteName}`, description: 'Wie diese Website mit Daten umgeht: Hosting bei GitHub Pages, keine Cookies, keine Analyse, keine externen Inhalte.' },
+    }),
+  },
+  {
+    key: 'app',
+    app: 'breastfeed-button',
+    route: 'breastfeed-button/',
+    template: (lang) => `breastfeed-button/index.${lang}.html`,
+    meta: (config, app) => ({
+      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One big button for every feed. A breastfeeding log with an optional reminder and a home-screen widget. No account, no ads, no internet access.' },
+      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her emzirme için tek büyük buton. İsteğe bağlı hatırlatma ve ana ekran widget\'ı olan emzirme kaydı. Hesap yok, reklam yok, internet erişimi yok.' },
+      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein großer Knopf für jedes Stillen. Ein Stillprotokoll mit optionaler Erinnerung und Startbildschirm-Widget. Kein Konto, keine Werbung, kein Internetzugriff.' },
+    }),
+  },
+  {
+    key: 'app-privacy',
+    app: 'breastfeed-button',
+    route: 'breastfeed-button/privacy/',
+    template: (lang) => `breastfeed-button/privacy.${lang}.html`,
+    meta: (config, app) => ({
+      en: { title: `Privacy Policy — ${app.name.en}`, description: `${app.name.en} has no account, no ads, no analytics and no internet access. The privacy policy.` },
+      tr: { title: `Gizlilik Politikası — ${app.name.tr}`, description: `${app.name.tr}'nda hesap, reklam, analiz ve internet erişimi yoktur. Gizlilik politikası.` },
+      de: { title: `Datenschutzerklärung — ${app.name.de}`, description: `${app.name.de} hat kein Konto, keine Werbung, keine Analyse und keinen Internetzugriff. Die Datenschutzerklärung.` },
+    }),
+  },
+  {
+    key: 'app-terms',
+    app: 'breastfeed-button',
+    route: 'breastfeed-button/terms/',
+    template: (lang) => `breastfeed-button/terms.${lang}.html`,
+    meta: (config, app) => ({
+      en: { title: `Terms of Use — ${app.name.en}`, description: `The terms of use of ${app.name.en}.` },
+      tr: { title: `Kullanım Şartları — ${app.name.tr}`, description: `${app.name.tr} kullanım şartları.` },
+      de: { title: `Nutzungsbedingungen — ${app.name.de}`, description: `Die Nutzungsbedingungen von ${app.name.de}.` },
+    }),
+  },
+  {
+    key: 'app-support',
+    app: 'breastfeed-button',
+    route: 'breastfeed-button/support/',
+    template: (lang) => `breastfeed-button/support.${lang}.html`,
+    meta: (config, app) => ({
+      en: { title: `Support — ${app.name.en}`, description: `Contact and quick answers for ${app.name.en}.` },
+      tr: { title: `Destek — ${app.name.tr}`, description: `${app.name.tr} için iletişim ve kısa cevaplar.` },
+      de: { title: `Hilfe — ${app.name.de}`, description: `Kontakt und schnelle Antworten zu ${app.name.de}.` },
+    }),
+  },
+];
+
 const readSrc = (path) => readFileSync(join(SRC, path), 'utf8');
 
-/** Fills {{name}} with values that are already HTML. Unknown names stay, for the check at the end. */
-export function fill(template, values) {
-  return template.replace(/\{\{(\w+)\}\}/g, (placeholder, name) =>
-    Object.hasOwn(values, name) ? values[name] : placeholder,
-  );
+/**
+ * Keeps a {{#field}}…{{/field}} block only when the identity field has a value, then fills the
+ * placeholders in one pass: identity values are escaped, `trusted` values are the build's own HTML.
+ * Whatever is unknown stays, for the check at the end to find.
+ */
+export function fill(template, identity, trusted = {}) {
+  return template
+    .replace(/\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_, field, block) => (identity[field] ? block : ''))
+    .replace(/\{\{(\w+)\}\}/g, (placeholder, name) => {
+      if (Object.hasOwn(trusted, name)) return trusted[name];
+      if (typeof identity[name] === 'string') return escapeHtml(identity[name]);
+      return placeholder;
+    });
 }
 
 /** From a route to the site root, so that the site works under any path and in the preview. */
@@ -153,63 +344,63 @@ export const rootFor = (route) => {
   return depth === 0 ? './' : '../'.repeat(depth);
 };
 
-const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
+export const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
 
-/** EN · TR · DE. Each language is its own page; the current one is marked, not linked. */
-function languageSwitch(root, route, current) {
+/** EN · TR · DE. Each language is its own page; the current one is marked. */
+function languageSwitch(root, route, current, ui) {
   if (route === null) return '';
   const items = LANGS.map((lang) => {
-    // The visible code stays in the accessible name (WCAG 2.5.3), the full name follows for screen readers.
+    // The visible code stays in the accessible name (WCAG 2.5.3); the full name follows for screen readers.
     const label = `${lang.toUpperCase()}<span class="sr-only"> (${LANG_NAMES[lang]})</span>`;
-    return lang === current
-      ? `<li><a href="${root}${routeFor(lang, route)}" lang="${lang}" aria-current="page">${label}</a></li>`
-      : `<li><a href="${root}${routeFor(lang, route)}" lang="${lang}" hreflang="${lang}">${label}</a></li>`;
+    const state = lang === current ? ' aria-current="page"' : ` hreflang="${lang}"`;
+    return `<li><a href="${root}${routeFor(lang, route)}" lang="${lang}"${state}>${label}</a></li>`;
   });
-  return `<nav class="lang-switch" aria-label="Language"><ul>${items.join('')}</ul></nav>`;
+  return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
 }
 
 /** Platform chips: solid for available, dashed with "coming soon" for soon, nothing for none. */
-function platformChips(app) {
+function platformChips(app, ui) {
   const chips = Object.entries(STORES)
     .filter(([store]) => app.stores[store].status !== 'none')
-    .map(([store, { platform }]) =>
+    .map(([store, platform]) =>
       app.stores[store].status === 'available'
         ? `<li class="chip">${platform}</li>`
-        : `<li class="chip chip-soon">${platform}<span class="chip-note">, coming soon</span></li>`,
+        : `<li class="chip chip-soon">${platform}<span class="chip-note">, ${ui.soon}</span></li>`,
     );
-  return chips.length > 0 ? `<ul class="chips" aria-label="Platforms">${chips.join('')}</ul>` : '';
+  return chips.length > 0 ? `<ul class="chips" aria-label="${ui.platforms}">${chips.join('')}</ul>` : '';
 }
 
-function appRow(app, root) {
+function appRow(app, root, lang, ui) {
   const external = app.href !== null;
-  const href = external ? app.href : `${root}${app.slug}/`;
+  const href = external ? app.href : `${root}${routeFor(lang, `${app.slug}/`)}`;
+  const name = escapeHtml(app.name[lang]);
   return (
     `<li class="app-row" data-app="${app.slug}">` +
     `<img class="app-icon" src="${root}${app.icon}" width="72" height="72" alt="">` +
     `<div class="app-row-text">` +
-    `<h3 class="app-row-name"><a href="${escapeHtml(href)}">${escapeHtml(app.name.en)}</a></h3>` +
-    `<p class="app-row-summary">${escapeHtml(app.summary.en)}</p>` +
-    platformChips(app) +
-    (external ? `<p class="app-row-where">Opens the ${escapeHtml(app.name.en)} website</p>` : '') +
+    `<h3 class="app-row-name"><a href="${escapeHtml(href)}">${name}</a></h3>` +
+    `<p class="app-row-summary">${escapeHtml(app.summary[lang])}</p>` +
+    platformChips(app, ui) +
+    (external ? `<p class="app-row-where">${escapeHtml(ui.opensSite(app.name[lang]))}</p>` : '') +
     `</div></li>`
   );
 }
 
 /**
- * Store area of an app page. Badge only for a store marked available (in this draft a grey
- * placeholder: the official artwork comes in SITE-1b), a text line for one marked soon.
- * `allBadges` shows every store as available, to review the released layout.
+ * Store area of an app page: a badge for a store marked available (a grey placeholder until the
+ * official artwork comes in SITE-2), a text line for one marked soon, nothing for none.
  */
-function storeArea(app, { allBadges = false } = {}) {
+function storeArea(app, ui, allBadges) {
   const badges = [];
   const lines = [];
-  for (const [store, { store: storeName, badgeAlt }] of Object.entries(STORES)) {
+  for (const store of Object.keys(STORES)) {
     const { status, url } = app.stores[store];
     if (status === 'available' || allBadges) {
-      const box = `<span class="badge-placeholder" role="img" aria-label="${escapeHtml(badgeAlt)} (badge placeholder)">badge</span>`;
+      const label = `${ui.badgeAlt[store]} (${ui.badgePlaceholder})`;
+      const box = `<span class="badge-placeholder" role="img" aria-label="${escapeHtml(label)}">badge</span>`;
       badges.push(url ? `<a class="store-badge" href="${escapeHtml(url)}">${box}</a>` : box);
     } else if (status === 'soon') {
-      lines.push(`<p class="availability">Coming soon to ${storeName}</p>`);
+      lines.push(`<p class="availability">${escapeHtml(ui.comingSoon[store])}</p>`);
     }
   }
   return (
@@ -222,76 +413,36 @@ function storeArea(app, { allBadges = false } = {}) {
 
 /** Contents list from the <h2 id="…" data-toc> headings of a page. */
 export function tableOfContents(html) {
-  const items = [...html.matchAll(/<h2 id="([a-z0-9-]+)" data-toc>([\s\S]*?)<\/h2>/g)].map(
-    ([, id, text]) => `<li><a href="#${id}">${text}</a></li>`,
-  );
-  return items.join('');
+  return [...html.matchAll(/<h2 id="([a-z0-9-]+)" data-toc>([\s\S]*?)<\/h2>/g)]
+    .map(([, id, text]) => `<li><a href="#${id}">${text}</a></li>`)
+    .join('\n');
 }
 
-function pagesFor(config) {
-  const bf = config.apps.find((app) => app.slug === 'breastfeed-button');
-  return [
-    {
-      template: 'home.en.html',
-      route: '',
-      lang: 'en',
-      switchRoute: '',
-      theme: 'shell',
-      favicon: 'img/favicon.svg',
-      title: config.siteName,
-      description: 'Small, calm apps for iPhone and Android. No ads, no accounts.',
-    },
-    {
-      template: 'breastfeed-button/index.en.html',
-      route: 'breastfeed-button/',
-      lang: 'en',
-      switchRoute: 'breastfeed-button/',
-      theme: bf.theme,
-      favicon: bf.icon,
-      title: `${bf.name.en} — ${config.siteName}`,
-      description:
-        'One big button for every feed. A breastfeeding log with a reminder and a home-screen widget. No account, no ads, no internet access.',
-      app: bf,
-    },
-    {
-      template: 'breastfeed-button/privacy.en.html',
-      route: 'breastfeed-button/privacy/',
-      lang: 'en',
-      switchRoute: 'breastfeed-button/privacy/',
-      theme: bf.theme,
-      favicon: bf.icon,
-      title: `Privacy Policy — ${bf.name.en}`,
-      description: 'Breastfeed Button has no account, no ads, no analytics and no internet access. The privacy policy.',
-      app: bf,
-    },
-    {
-      // German and English on one page; header and footer stay English.
-      template: 'impressum.html',
-      route: 'impressum/',
-      lang: 'de',
-      switchRoute: null,
-      theme: 'shell',
-      favicon: 'img/favicon.svg',
-      title: `Impressum — ${config.siteName}`,
-      description: 'Impressum und Legal Notice, Angaben gemäß § 5 DDG.',
-    },
-  ];
-}
-
-function renderPage(page, config, options) {
+function renderPage(page, config, identity, options) {
   const root = rootFor(page.route);
+  const ui = UI[page.uiLang];
   const content = readSrc(`pages/${page.template}`);
   const [light, dark] = THEME_COLOR[page.theme];
   const layout = readSrc('layout.html')
     .replace('{{header}}', () => readSrc('partials/header.html'))
     .replace('{{footer}}', () => readSrc('partials/footer.html'))
     .replace('{{content}}', () => content);
-  const appList = config.apps.map((app) => appRow(app, root)).join('');
-  return fill(layout, {
+  const alternates = page.switchRoute === null
+    ? ''
+    : [...LANGS, 'x-default']
+        .map((lang) => {
+          const target = routeFor(lang === 'x-default' ? 'en' : lang, page.switchRoute);
+          return `<link rel="alternate" hreflang="${lang}" href="${root}${target}">\n`;
+        })
+        .join('');
+  return fill(layout, identity, {
     root,
+    home: `${root}${routeFor(page.uiLang, '')}`,
     lang: page.lang,
+    uiLang: page.uiLang,
     title: escapeHtml(page.title),
     description: escapeHtml(page.description),
+    alternates,
     themeColor:
       `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${light}">\n` +
       `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${dark}">`,
@@ -301,22 +452,68 @@ function renderPage(page, config, options) {
     owner: escapeHtml(config.owner),
     contact: escapeHtml(config.contactEmail),
     year: String(options.year),
-    languageSwitch: languageSwitch(root, page.switchRoute, page.lang),
-    appList,
-    storeArea: page.app ? storeArea(page.app, options) : '',
+    skipLabel: ui.skip,
+    footerLabel: ui.footer,
+    impressumLabel: ui.impressum,
+    websitePrivacyLabel: ui.websitePrivacy,
+    websitePrivacyHref: `${root}${routeFor(page.uiLang, 'privacy/')}`,
+    contactLabel: ui.contact,
+    appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
+    breadcrumbLabel: ui.breadcrumb,
+    languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
+    appList: config.apps.map((app) => appRow(app, root, page.lang, ui)).join('\n'),
+    storeArea: page.app ? storeArea(page.app, ui, options.allBadges) : '',
+    appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
+    impressumHref: `${root}impressum/`,
     toc: tableOfContents(content),
   });
 }
 
+/** Every page of the site, with its language, route, template and meta. */
+export function sitePages(config) {
+  const pages = [];
+  for (const kind of PAGES) {
+    const app = kind.app ? config.apps.find((entry) => entry.slug === kind.app) : undefined;
+    if (kind.app && app === undefined) throw new Error(`site.config.json has no app "${kind.app}".`);
+    const meta = kind.meta(config, app);
+    for (const lang of LANGS) {
+      pages.push({
+        template: kind.template(lang),
+        route: routeFor(lang, kind.route),
+        switchRoute: kind.route,
+        lang,
+        uiLang: lang,
+        theme: app?.theme ?? 'shell',
+        favicon: app?.icon ?? 'img/favicon.svg',
+        app,
+        ...meta[lang],
+      });
+    }
+  }
+  // German, with an English part; header and footer stay English, as on the On & Off site.
+  pages.push({
+    template: 'impressum.html',
+    route: 'impressum/',
+    switchRoute: null,
+    lang: 'de',
+    uiLang: 'en',
+    theme: 'shell',
+    favicon: 'img/favicon.svg',
+    title: `Impressum — ${config.siteName}`,
+    description: 'Impressum und Legal Notice, Angaben gemäß § 5 DDG.',
+  });
+  return pages;
+}
+
 /** Every generated file, by its path from the output folder. Throws on a leftover placeholder. */
-export function renderSite(config, { allBadges = false, year = new Date().getFullYear() } = {}) {
+export function renderSite(config, identity, { allBadges = false, year = new Date().getFullYear() } = {}) {
   const problems = validateConfig(config);
   if (problems.length > 0) throw new Error(`site.config.json: ${problems.join(' ')}`);
   const files = new Map();
-  for (const page of pagesFor(config)) {
-    files.set(`${page.route}index.html`, renderPage(page, config, { allBadges, year }));
+  for (const page of sitePages(config)) {
+    files.set(`${page.route}index.html`, renderPage(page, config, identity, { allBadges, year }));
   }
-  files.set('404.html', fill(readSrc('pages/404.html'), { siteName: escapeHtml(config.siteName) }));
+  files.set('404.html', fill(readSrc('pages/404.html'), {}, { siteName: escapeHtml(config.siteName) }));
 
   const leftovers = [...files].filter(([, html]) => /\{\{|\}\}/.test(html)).map(([path]) => path);
   if (leftovers.length > 0) throw new Error(`Unfilled placeholders in: ${leftovers.join(', ')}`);
@@ -366,26 +563,38 @@ export function serve(dir, port = 4173) {
   return new Promise((done) => server.listen(port, '127.0.0.1', () => done(server)));
 }
 
-export async function main(argv, { log = console.log, error = console.error } = {}) {
+/** Returns the exit code. Nothing is written or deleted unless all pages rendered. */
+export async function main(argv, { root = HERE, log = console.log, error = console.error } = {}) {
   const preview = argv.includes('--preview');
-  const loaded = loadConfig();
-  if (loaded.problems !== undefined) {
+  const example = JSON.parse(readFileSync(EXAMPLE_PATH, 'utf8'));
+  let identity = example;
+  if (!preview) {
+    const loaded = loadIdentity(join(root, 'identity.json'), example);
+    if (loaded.problems !== undefined) {
+      error('Build refused:');
+      for (const problem of loaded.problems) error(`  - ${problem}`);
+      return 1;
+    }
+    identity = loaded.identity;
+  }
+  const loadedConfig = loadConfig(join(root, 'site.config.json'));
+  if (loadedConfig.problems !== undefined) {
     error('Build refused:');
-    for (const problem of loaded.problems) error(`  - ${problem}`);
+    for (const problem of loadedConfig.problems) error(`  - ${problem}`);
     return 1;
   }
   let files;
   try {
-    files = renderSite(loaded.config, { allBadges: argv.includes('--all-badges') });
+    files = renderSite(loadedConfig.config, identity, { allBadges: argv.includes('--all-badges') });
   } catch (caught) {
     error(`Build failed: ${caught.message}`);
     return 1;
   }
   const folder = preview ? 'preview' : 'docs';
-  writeSite(files, join(HERE, folder));
+  writeSite(files, join(root, folder));
   log(`Generated ${files.size} files in ${folder}/.`);
   if (preview && !argv.includes('--no-serve')) {
-    await serve(join(HERE, folder));
+    await serve(join(root, folder));
     log('Preview: http://127.0.0.1:4173/ (Ctrl+C to stop)');
   }
   return 0;

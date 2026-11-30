@@ -2,7 +2,19 @@
 
 One site for all apps: a home page, a page per app with its own privacy policy, terms and support, and a shared Impressum. It will be served at https://aykutacarer.github.io/ (GitHub user site).
 
-Status: **design draft (SITE-1a)**, English only, local repository only.
+## Live pages
+
+| Page | EN | TR | DE |
+| --- | --- | --- | --- |
+| Home | https://aykutacarer.github.io/ | https://aykutacarer.github.io/tr/ | https://aykutacarer.github.io/de/ |
+| Website privacy | https://aykutacarer.github.io/privacy/ | https://aykutacarer.github.io/tr/privacy/ | https://aykutacarer.github.io/de/privacy/ |
+| Breastfeed Button | https://aykutacarer.github.io/breastfeed-button/ | https://aykutacarer.github.io/tr/breastfeed-button/ | https://aykutacarer.github.io/de/breastfeed-button/ |
+| Privacy Policy | https://aykutacarer.github.io/breastfeed-button/privacy/ | https://aykutacarer.github.io/tr/breastfeed-button/privacy/ | https://aykutacarer.github.io/de/breastfeed-button/privacy/ |
+| Terms of Use | https://aykutacarer.github.io/breastfeed-button/terms/ | https://aykutacarer.github.io/tr/breastfeed-button/terms/ | https://aykutacarer.github.io/de/breastfeed-button/terms/ |
+| Support | https://aykutacarer.github.io/breastfeed-button/support/ | https://aykutacarer.github.io/tr/breastfeed-button/support/ | https://aykutacarer.github.io/de/breastfeed-button/support/ |
+| Impressum (German and English, one page) | https://aykutacarer.github.io/impressum/ | | |
+
+On & Off keeps its own site: https://aykutacarer.github.io/onandoff-site/
 
 ## How it works
 
@@ -18,8 +30,8 @@ Same approach as the On & Off site:
 Requires Node 22 or newer. Nothing to install.
 
 ```sh
-npm run build     # writes docs/
-npm run preview   # writes preview/ (git-ignored) and serves it on http://127.0.0.1:4173
+npm run build     # validates identity.json and writes docs/
+npm run preview   # uses identity.example.json, writes preview/ (git-ignored) and serves it on http://127.0.0.1:4173
 npm test          # node --test: lang, title and one h1 per page; no external URLs; internal links resolve
 ```
 
@@ -33,11 +45,13 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 
 `site.config.json`: site name, owner, contact address and the apps. Per app: `slug`, `name` (en, tr, de), `summary`, `icon`, `href` (an external site, or `null` for a page on this site), `theme` and `stores`. Each store has a `status`:
 
-- `available`: needs the store link; the app page shows the official badge (a grey placeholder in this draft).
+- `available`: needs the store link; the app page shows the store badge (a grey placeholder until the official artwork is added in SITE-2).
 - `soon`: no link; the app page shows "Coming soon to …".
 - `none`: nothing is shown.
 
-`identity.json` (git-ignored, never committed) will hold the Impressum identity from SITE-1b on; copy `identity.example.json`.
+**`identity.json`** holds the publisher details for the Impressum (same data as the On & Off site). The build refuses to run without it or with placeholder values. It is git-ignored and must never be committed; copy `identity.example.json` and fill in `name`, `street`, `postalCode`, `city`, `countryDe`, `countryEn`, `email` (required) and `phone`, `vatId` (optional). The Impressum shows the site contact address from `site.config.json`.
+
+Legal texts are in `src/pages/` verbatim, one file per page and language. Platform-specific parts sit under an "On Android" subheading so "On iPhone" can be added later.
 
 ## Contact
 

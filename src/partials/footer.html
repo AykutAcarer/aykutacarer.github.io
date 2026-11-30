@@ -1,9 +1,12 @@
-<footer class="site-footer" lang="en">
+<footer class="site-footer" lang="{{uiLang}}">
 <div class="wrap footer-row">
+<nav aria-label="{{footerLabel}}">
 <ul class="footer-links">
-<li><a href="{{root}}impressum/">Impressum</a></li>
-<li>Contact: <a href="mailto:{{contact}}">{{contact}}</a></li>
+<li><a href="{{impressumHref}}">{{impressumLabel}}</a></li>
+<li><a href="{{websitePrivacyHref}}">{{websitePrivacyLabel}}</a></li>
+<li>{{contactLabel}}: <a href="mailto:{{contact}}">{{contact}}</a></li>
 </ul>
+</nav>
 <p class="copyright">© {{year}} {{owner}}</p>
 </div>
 </footer>
