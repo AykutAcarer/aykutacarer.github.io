@@ -45,7 +45,7 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 
 `site.config.json`: site name, owner, contact address and the apps. Per app: `slug`, `name` (en, tr, de), `summary`, `icon`, `href` (an external site, or `null` for a page on this site), `theme` and `stores`. Each store has a `status`:
 
-- `available`: needs the store link; the app page shows the store badge (a grey placeholder until the official artwork is added in SITE-2).
+- `available`: needs the store link. Google Play: the app page shows the official "Get it on Google Play" badge of the page language (`src/img/badges/google-play-<lang>.png`, unmodified files from Google's badge generator; 60 px visible height, clear space of a quarter of it), linked to the listing with `&hl=<lang>`, and that page's footer adds Google's trademark line. App Store: a grey placeholder until the official artwork is added.
 - `soon`: no link; the app page shows "Coming soon to …".
 - `none`: nothing is shown.
 

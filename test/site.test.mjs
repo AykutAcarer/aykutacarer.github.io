@@ -12,6 +12,8 @@ import {
   loadConfig,
   loadIdentity,
   main,
+  PLAY_BADGE_HEIGHT,
+  playBadgeLayout,
   renderSite,
   validateConfig,
   validateIdentity,
@@ -180,7 +182,8 @@ describe('copy rules', () => {
 
   it('offers no left/right side option', () => {
     for (const path of uiPages) {
-      assert.doesNotMatch(html(path), /\bside\b|taraf|Seite\b/i, path);
+      // Whole words only: "Startseite" (home page) in a screenshot alt text is not a side option.
+      assert.doesNotMatch(html(path), /\bside\b|\btaraf|\bSeite\b/i, path);
     }
   });
 
@@ -288,7 +291,8 @@ describe('config', () => {
       assert.doesNotMatch(source, /App Store/);
     }
     const all = text(renderSite(config, VALID, { allBadges: true }).get('breastfeed-button/index.html'));
-    assert.equal(all.match(/class="badge-placeholder"/g).length, 2);
+    assert.equal(all.match(/class="badge-placeholder"/g).length, 1);
+    assert.equal(all.match(/class="play-badge"/g).length, 1);
   });
 
   it('keeps On & Off a card that links only to its own site', () => {
@@ -304,5 +308,135 @@ describe('config', () => {
     const png = site.get('img/apps/onandoff.png');
     assert.equal(png.readUInt32BE(16), 256);
     assert.equal(png.readUInt32BE(20), 256);
+  });
+});
+
+/** Width and height of a WebP file (lossy VP8, lossless VP8L or extended VP8X). */
+function webpSize(bytes) {
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  const kind = bytes.toString('ascii', 12, 16);
+  if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+  }
+  assert.equal(kind, 'VP8X');
+  return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
+}
+
+const PLAY_ID = 'com.breastfeedbutton.app';
+const LEGAL = {
+  en: 'Google Play and the Google Play logo are trademarks of Google LLC.',
+  tr: 'Google Play ve Google Play logosu, Google LLC&#39;nin ticari markalarıdır.',
+  de: 'Google Play und das Google Play-Logo sind Marken von Google LLC.',
+};
+
+describe('Google Play badge', () => {
+  const released = structuredClone(config);
+  released.apps[1].stores.googlePlay = {
+    status: 'available',
+    url: `https://play.google.com/store/apps/details?id=${PLAY_ID}`,
+  };
+  const live = renderSite(released, VALID, { year: 2026 });
+
+  it('stays hidden while the status is "soon" (the live config)', () => {
+    assert.equal(config.apps[1].stores.googlePlay.status, 'soon');
+    for (const [path, bytes] of pages) {
+      assert.doesNotMatch(text(bytes), /play-badge|store-legal|google-play-|trademarks|ticari marka|Marken von/, path);
+    }
+  });
+
+  it('shows the official badge of the page language, linked to the listing in that language', () => {
+    assert.deepEqual(validateConfig(released), []);
+    for (const lang of LANGS) {
+      const source = text(live.get(`${routeFor(lang, 'breastfeed-button/')}index.html`));
+      const { width, height } = playBadgeLayout(lang);
+      const badges = [
+        ...source.matchAll(
+          /<a class="play-badge" style="[^"]*" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" alt="([^"]*)"><\/a>/g,
+        ),
+      ];
+      assert.equal(badges.length, 1, lang);
+      const [, href, src, w, h, alt] = badges[0];
+      assert.equal(href, `https://play.google.com/store/apps/details?id=${PLAY_ID}&amp;hl=${lang}`);
+      assert.ok(src.endsWith(`img/badges/google-play-${lang}.png`), src);
+      assert.deepEqual([Number(w), Number(h)], [width, height]);
+      assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den indirin', de: 'Jetzt bei Google Play' }[lang]);
+      assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
+      assert.ok(source.includes(`<p class="wrap store-legal">${LEGAL[lang]}</p>`), lang);
+    }
+  });
+
+  it('adds the trademark line only to pages that show the badge', () => {
+    const withBadge = [...live]
+      .filter(([path, bytes]) => path.endsWith('.html') && text(bytes).includes('class="play-badge"'))
+      .map(([path]) => path)
+      .sort();
+    const withLegal = [...live]
+      .filter(([path, bytes]) => path.endsWith('.html') && text(bytes).includes('store-legal'))
+      .map(([path]) => path)
+      .sort();
+    assert.deepEqual(withBadge, ['breastfeed-button/index.html', 'de/breastfeed-button/index.html', 'tr/breastfeed-button/index.html']);
+    assert.deepEqual(withLegal, withBadge);
+  });
+
+  it('ships the badge files unmodified (646 × 250 PNG from the generator)', () => {
+    for (const lang of LANGS) {
+      const png = live.get(`img/badges/google-play-${lang}.png`);
+      assert.equal(png.readUInt32BE(16), 646);
+      assert.equal(png.readUInt32BE(20), 250);
+      assert.deepEqual(png, readFileSync(join(SRC, 'img', 'badges', `google-play-${lang}.png`)));
+    }
+  });
+
+  it('is at least 56 px high with clear space of a quarter of its height', () => {
+    const margins = { en: [41, 41], tr: [29, 0], de: [29, 0] }; // transparent margin in the files
+    assert.ok(PLAY_BADGE_HEIGHT >= 56);
+    for (const lang of LANGS) {
+      const { height, padY, padX } = playBadgeLayout(lang);
+      const scale = height / 250;
+      const [marginY, marginX] = margins[lang];
+      assert.ok(Math.abs((250 - 2 * marginY) * scale - PLAY_BADGE_HEIGHT) < 1, lang);
+      assert.ok(marginY * scale + padY >= PLAY_BADGE_HEIGHT / 4, lang);
+      assert.ok(marginX * scale + padX >= PLAY_BADGE_HEIGHT / 4, lang);
+    }
+  });
+});
+
+describe('screenshots', () => {
+  for (const lang of LANGS) {
+    it(`app page (${lang}) shows its own four screenshots`, () => {
+      const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
+      // The row scrolls sideways on narrow screens: keyboard users must be able to reach it.
+      assert.match(source, /<ul class="phone-list" role="list" tabindex="0" aria-labelledby="screens-heading">/);
+      const images = [...source.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
+      assert.deepEqual(
+        images.map(([, src]) => src.replace(/^.*img\//, 'img/')),
+        ['1-home', '2-history', '3-widget', '4-edit'].map((name) => `img/breastfeed-button/${lang}/${name}.webp`),
+      );
+      for (const [, src, attributes] of images) {
+        assert.match(attributes, /width="540" height="960"/);
+        assert.match(attributes, /loading="lazy"/);
+        const alt = attributes.match(/alt="([^"]+)"/)[1].replaceAll('&#39;', "'");
+        assert.ok(alt.length > 0 && alt.length <= 140, alt);
+        const file = site.get(src.replace(/^.*img\//, 'img/'));
+        assert.ok(file.length <= 200 * 1024, src);
+        assert.deepEqual(webpSize(file), [540, 960]);
+      }
+    });
+  }
+});
+
+describe('website privacy', () => {
+  it('shows the date line under the title', () => {
+    const lines = {
+      en: 'Last updated: 30 November 2026',
+      tr: 'Son güncelleme: 30 Kasım 2026',
+      de: 'Stand: 30. November 2026',
+    };
+    for (const lang of LANGS) {
+      assert.match(html(`${routeFor(lang, 'privacy/')}index.html`), new RegExp(`</h1>\n<p class="meta">${lines[lang]}</p>`));
+    }
   });
 });

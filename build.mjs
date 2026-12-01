@@ -215,6 +215,7 @@ const UI = {
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
     badgePlaceholder: 'badge placeholder',
+    playLegal: 'Google Play and the Google Play logo are trademarks of Google LLC.',
     appLinks: (name) => `${name}: more information`,
     breadcrumb: 'Breadcrumb',
   },
@@ -229,8 +230,9 @@ const UI = {
     soon: 'yakında',
     opensSite: (name) => `${name} web sitesini açar`,
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
-    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den alın" },
+    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
     badgePlaceholder: 'rozet yer tutucusu',
+    playLegal: "Google Play ve Google Play logosu, Google LLC'nin ticari markalarıdır.",
     appLinks: (name) => `${name}: daha fazla bilgi`,
     breadcrumb: 'Konum',
   },
@@ -247,6 +249,7 @@ const UI = {
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
     badgePlaceholder: 'Platzhalter für das Store-Logo',
+    playLegal: 'Google Play und das Google Play-Logo sind Marken von Google LLC.',
     appLinks: (name) => `${name}: weitere Informationen`,
     breadcrumb: 'Pfad',
   },
@@ -386,16 +389,70 @@ function appRow(app, root, lang, ui) {
   );
 }
 
-/**
- * Store area of an app page: a badge for a store marked available (a grey placeholder until the
- * official artwork comes in SITE-2), a text line for one marked soon, nothing for none.
+/*
+ * Official "Get it on Google Play" badges, the unmodified PNGs of Google's badge generator. The
+ * files carry different transparent margins, so each entry gives the margin around the visible
+ * badge (top = bottom, left = right) in file pixels.
  */
-function storeArea(app, ui, allBadges) {
+const PLAY_BADGE = {
+  en: { file: 'img/badges/google-play-en.png', width: 646, height: 250, marginY: 41, marginX: 41 },
+  tr: { file: 'img/badges/google-play-tr.png', width: 646, height: 250, marginY: 29, marginX: 0 },
+  de: { file: 'img/badges/google-play-de.png', width: 646, height: 250, marginY: 29, marginX: 0 },
+};
+/** Height of the visible badge in CSS pixels (Google: at least 56). */
+export const PLAY_BADGE_HEIGHT = 60;
+
+/**
+ * Size of the badge image and the padding around it, so that the visible badge is
+ * PLAY_BADGE_HEIGHT high with clear space of a quarter of that height on every side
+ * (the file's own transparent margin counts towards it).
+ */
+export function playBadgeLayout(lang) {
+  const badge = PLAY_BADGE[lang];
+  const scale = PLAY_BADGE_HEIGHT / (badge.height - 2 * badge.marginY);
+  const clear = PLAY_BADGE_HEIGHT / 4;
+  return {
+    file: badge.file,
+    width: Math.round(badge.width * scale),
+    height: Math.round(badge.height * scale),
+    padY: Math.max(0, Math.ceil(clear - badge.marginY * scale)),
+    padX: Math.max(0, Math.ceil(clear - badge.marginX * scale)),
+    // Distance from the image box to the visible badge on the left, so it can line up with text.
+    insetX: Math.round(badge.marginX * scale),
+  };
+}
+
+/** The Play listing in the page's language. */
+export const playListingUrl = (url, lang) => {
+  const listing = new URL(url);
+  listing.searchParams.set('hl', lang);
+  return listing.href;
+};
+
+function playBadge(url, lang, root, ui) {
+  const { file, width, height, padY, padX, insetX } = playBadgeLayout(lang);
+  const img =
+    `<img src="${root}${file}" width="${width}" height="${height}" ` +
+    `alt="${escapeHtml(ui.badgeAlt.googlePlay)}">`;
+  const style = `padding:${padY}px ${padX}px;margin-left:-${padX + insetX}px`;
+  return url
+    ? `<a class="play-badge" style="${style}" href="${escapeHtml(playListingUrl(url, lang))}">${img}</a>`
+    : `<span class="play-badge" style="${style}">${img}</span>`;
+}
+
+/**
+ * Store area of an app page: the official badge for Google Play when it is available, a grey
+ * placeholder for the App Store when it is available (official artwork not added yet), a text
+ * line for a store marked soon, nothing for none.
+ */
+function storeArea(app, lang, root, ui, allBadges) {
   const badges = [];
   const lines = [];
   for (const store of Object.keys(STORES)) {
     const { status, url } = app.stores[store];
-    if (status === 'available' || allBadges) {
+    if ((status === 'available' || allBadges) && store === 'googlePlay') {
+      badges.push(playBadge(url, lang, root, ui));
+    } else if (status === 'available' || allBadges) {
       const label = `${ui.badgeAlt[store]} (${ui.badgePlaceholder})`;
       const box = `<span class="badge-placeholder" role="img" aria-label="${escapeHtml(label)}">badge</span>`;
       badges.push(url ? `<a class="store-badge" href="${escapeHtml(url)}">${box}</a>` : box);
@@ -435,6 +492,13 @@ function renderPage(page, config, identity, options) {
           return `<link rel="alternate" hreflang="${lang}" href="${root}${target}">\n`;
         })
         .join('');
+  const stores = page.app && content.includes('{{storeArea}}')
+    ? storeArea(page.app, page.lang, root, ui, options.allBadges)
+    : '';
+  // Google's trademark line goes with every page that shows the Play badge.
+  const storeLegal = stores.includes('class="play-badge"')
+    ? `<p class="wrap store-legal">${escapeHtml(ui.playLegal)}</p>`
+    : '';
   return fill(layout, identity, {
     root,
     home: `${root}${routeFor(page.uiLang, '')}`,
@@ -462,7 +526,8 @@ function renderPage(page, config, identity, options) {
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
     appList: config.apps.map((app) => appRow(app, root, page.lang, ui)).join('\n'),
-    storeArea: page.app ? storeArea(page.app, ui, options.allBadges) : '',
+    storeArea: stores,
+    storeLegal,
     appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
     impressumHref: `${root}impressum/`,
     toc: tableOfContents(content),

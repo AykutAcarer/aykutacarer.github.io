@@ -342,6 +342,13 @@ a:hover {
   margin: 0;
 }
 
+/* Google's trademark line, only on pages that show the Play badge. */
+.site-footer .store-legal {
+  margin-top: calc(-1 * var(--s4));
+  padding-bottom: var(--s7);
+  font-size: var(--text-xs);
+}
+
 /* ---------- Home ---------- */
 
 .intro {
@@ -567,6 +574,20 @@ a:hover {
   border-radius: var(--radius-sm);
 }
 
+/* Official Google Play badge, unmodified. Padding (set per language by the build) completes the
+   clear space of a quarter of the badge height; the margin cancels it at the start edge so the
+   visible badge lines up with the text above. */
+.play-badge {
+  display: inline-block;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+}
+
+.play-badge img {
+  display: block;
+  max-width: none;
+}
+
 /* Draft only: stands in for the official, unmodified store artwork (48 px high). */
 .badge-placeholder {
   display: inline-flex;
@@ -638,28 +659,23 @@ a:hover {
 
 .phone-list li {
   flex: none;
-  width: 12.5rem;
+  width: 11.5rem;
   scroll-snap-align: start;
 }
 
-.phone {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 9 / 19.5;
-  background: var(--surface);
-  border: 2px dashed var(--line-strong);
+.phone-list img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 52rem) {
   .phone-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 12rem));
-    justify-content: start;
-    gap: var(--s6);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s5);
     margin: 0;
     padding: 0;
     overflow: visible;
