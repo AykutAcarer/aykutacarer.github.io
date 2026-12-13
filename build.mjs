@@ -263,9 +263,9 @@ const PAGES = [
     route: '',
     template: (lang) => `home.${lang}.html`,
     meta: (config) => ({
-      en: { title: config.siteName, description: 'Small, calm apps for iPhone and Android. No ads, no accounts.' },
-      tr: { title: config.siteName, description: 'iPhone ve Android için küçük, sakin uygulamalar. Reklam yok, hesap yok.' },
-      de: { title: config.siteName, description: 'Kleine, ruhige Apps für iPhone und Android. Keine Werbung, kein Konto.' },
+      en: { title: config.siteName, description: 'Small, calm apps for iPhone and Android. No accounts.' },
+      tr: { title: config.siteName, description: 'iPhone ve Android için küçük, sakin uygulamalar. Hesap yok.' },
+      de: { title: config.siteName, description: 'Kleine, ruhige Apps für iPhone und Android. Kein Konto.' },
     }),
   },
   {
@@ -284,9 +284,9 @@ const PAGES = [
     route: 'breastfeed-button/',
     template: (lang) => `breastfeed-button/index.${lang}.html`,
     meta: (config, app) => ({
-      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One big button for every feed. A breastfeeding log with an optional reminder and a home-screen widget. No account, no ads, no internet access.' },
-      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her emzirme için tek büyük buton. İsteğe bağlı hatırlatma ve ana ekran widget\'ı olan emzirme kaydı. Hesap yok, reklam yok, internet erişimi yok.' },
-      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein großer Knopf für jedes Stillen. Ein Stillprotokoll mit optionaler Erinnerung und Startbildschirm-Widget. Kein Konto, keine Werbung, kein Internetzugriff.' },
+      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One big button for every feed. A breastfeeding log with an optional reminder and a home-screen widget. No account, no analytics.' },
+      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her emzirme için tek büyük buton. İsteğe bağlı hatırlatma ve ana ekran widget\'ı olan emzirme kaydı. Hesap yok, analiz yok.' },
+      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein großer Knopf für jedes Stillen. Ein Stillprotokoll mit optionaler Erinnerung und Startbildschirm-Widget. Kein Konto, keine Analyse.' },
     }),
   },
   {
@@ -295,9 +295,9 @@ const PAGES = [
     route: 'breastfeed-button/privacy/',
     template: (lang) => `breastfeed-button/privacy.${lang}.html`,
     meta: (config, app) => ({
-      en: { title: `Privacy Policy — ${app.name.en}`, description: `${app.name.en} has no account, no ads, no analytics and no internet access. The privacy policy.` },
-      tr: { title: `Gizlilik Politikası — ${app.name.tr}`, description: `${app.name.tr}'nda hesap, reklam, analiz ve internet erişimi yoktur. Gizlilik politikası.` },
-      de: { title: `Datenschutzerklärung — ${app.name.de}`, description: `${app.name.de} hat kein Konto, keine Werbung, keine Analyse und keinen Internetzugriff. Die Datenschutzerklärung.` },
+      en: { title: `Privacy Policy — ${app.name.en}`, description: `The privacy policy of ${app.name.en}: your records never reach us. Ads from Google on iPhone, no ads on Android.` },
+      tr: { title: `Gizlilik Politikası — ${app.name.tr}`, description: `${app.name.tr} gizlilik politikası: kayıtların bize hiç ulaşmaz. iPhone’da Google reklamları var, Android’de reklam yok.` },
+      de: { title: `Datenschutzerklärung — ${app.name.de}`, description: `Die Datenschutzerklärung von ${app.name.de}: Deine Einträge erreichen uns nie. Auf dem iPhone Werbung von Google, unter Android keine Werbung.` },
     }),
   },
   {
@@ -570,6 +570,15 @@ export function sitePages(config) {
   return pages;
 }
 
+/**
+ * app-ads.txt for the domain root, byte for byte as in src/, or null while there is none. Ad
+ * networks read it at https://<domain>/app-ads.txt to check who may sell the ad space of the apps.
+ */
+export function appAdsFile(src = SRC) {
+  const path = join(src, 'app-ads.txt');
+  return existsSync(path) ? readFileSync(path) : null;
+}
+
 /** Every generated file, by its path from the output folder. Throws on a leftover placeholder. */
 export function renderSite(config, identity, { allBadges = false, year = new Date().getFullYear() } = {}) {
   const problems = validateConfig(config);
@@ -585,6 +594,8 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
 
   files.set('styles.css', readSrc('styles.css'));
   files.set('.nojekyll', '');
+  const appAds = appAdsFile();
+  if (appAds !== null) files.set('app-ads.txt', appAds);
   for (const folder of ['img', 'fonts']) {
     const dir = join(SRC, folder);
     for (const name of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {

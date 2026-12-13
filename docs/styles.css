@@ -885,6 +885,10 @@ a:hover {
   line-height: 1.5;
 }
 
+.in-short p + p {
+  margin-top: var(--s3);
+}
+
 /* ---------- Impressum and simple pages ---------- */
 
 .prose > * {

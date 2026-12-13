@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, posix } from 'node:path';
 import { describe, it } from 'node:test';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   LANGS,
+  appAdsFile,
   isAppStoreUrl,
   isPlayStoreUrl,
   loadConfig,
@@ -153,17 +154,37 @@ describe('pages', () => {
     for (const lang of LANGS) {
       for (const route of ['breastfeed-button/privacy/', 'breastfeed-button/terms/']) {
         const source = html(`${routeFor(lang, route)}index.html`);
-        assert.match(source, /<p class="meta">(Version|Sürüm) 1\.0 · /, `${lang} ${route}`);
-        assert.ok((source.match(/<li><a href="#/g) ?? []).length >= 8, `${lang} ${route}`);
+        assert.match(source, /<p class="meta">(Version|Sürüm) 2\.0 · /, `${lang} ${route}`);
+        // Every h2 of the text is listed, except "Contents" itself and the "In short" box.
+        const headings = [...source.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id);
+        const listed = [...source.matchAll(/<li><a href="#([^"]+)"/g)].map(([, id]) => id);
+        assert.deepEqual(listed, headings.filter((id) => !['toc-heading', 'short'].includes(id)), `${lang} ${route}`);
+        assert.equal(listed.length, route.endsWith('privacy/') ? 14 : 10, `${lang} ${route}`);
       }
     }
   });
 
-  it('marks platform-specific parts with an Android subheading', () => {
-    const heading = { en: 'On Android', tr: "Android'de", de: 'Unter Android' };
+  it('marks platform-specific parts with iPhone and Android subheadings', () => {
+    const headings = {
+      en: { ios: 'On iPhone', android: 'On Android' },
+      tr: { ios: 'iPhone’da', android: 'Android’de' },
+      de: { ios: 'Auf dem iPhone', android: 'Unter Android' },
+    };
     for (const lang of LANGS) {
       const source = html(`${routeFor(lang, 'breastfeed-button/privacy/')}index.html`);
-      assert.equal(source.match(new RegExp(`<h3 id="[a-z-]+-android">${heading[lang]}</h3>`, 'g'))?.length, 3);
+      for (const [platform, heading] of Object.entries(headings[lang])) {
+        for (const part of ['storage', 'received', 'permissions']) {
+          assert.ok(source.includes(`<h3 id="${part}-${platform}">${heading}</h3>`), `${lang} ${part}-${platform}`);
+        }
+      }
+    }
+  });
+
+  it('links the support page to the backup parts of the privacy policy for both platforms', () => {
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, 'breastfeed-button/support/')}index.html`);
+      assert.match(source, /privacy\/#storage-ios">iPhone<\/a>/, lang);
+      assert.match(source, /privacy\/#storage-android">Android<\/a>/, lang);
     }
   });
 });
@@ -174,9 +195,10 @@ describe('copy rules', () => {
     `${routeFor(lang, 'breastfeed-button/')}index.html`,
   ]);
 
-  it('never says records stay on the phone (D36) on the home and app pages', () => {
+  // The iPhone app shows ads (privacy policy 2.0), so these pages must not promise an app without them.
+  it('never promises "no ads" or "no internet access" on the home and app pages', () => {
     for (const path of uiPages) {
-      assert.doesNotMatch(html(path), /stays? on your (phone|device)|telefonunda kal|cihazında kal|bleib\w* auf deinem/i, path);
+      assert.doesNotMatch(html(path), /no ads|no internet|reklam yok|internet erişimi|keine Werbung|keinen? Internet/i, path);
     }
   });
 
@@ -188,10 +210,10 @@ describe('copy rules', () => {
   });
 
   it('uses the agreed home lines', () => {
-    assert.match(html('index.html'), /<h1>Small, calm apps\. No ads, no accounts\.<\/h1>/);
-    assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Reklam yok, hesap yok\.<\/h1>/);
-    assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Keine Werbung, kein Konto\.<\/h1>/);
-    assert.match(html('index.html'), /One big button for every feed\. No account, no ads\./);
+    assert.match(html('index.html'), /<h1>Small, calm apps\. No accounts\.<\/h1>/);
+    assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Hesap yok\.<\/h1>/);
+    assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Kein Konto\.<\/h1>/);
+    assert.match(html('index.html'), /One big button for every feed\. No account; your records stay on your phone\./);
   });
 });
 
@@ -426,6 +448,34 @@ describe('screenshots', () => {
       }
     });
   }
+});
+
+describe('app-ads.txt', () => {
+  const LINE = /^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0$/;
+
+  it('is copied byte for byte when src/ has one, and left out when it has none', () => {
+    const src = mkdtempSync(join(tmpdir(), 'apps-site-'));
+    try {
+      assert.equal(appAdsFile(src), null);
+      writeFileSync(join(src, 'app-ads.txt'), 'made up\r\n');
+      assert.equal(appAdsFile(src).toString('utf8'), 'made up\r\n');
+    } finally {
+      rmSync(src, { recursive: true, force: true });
+    }
+  });
+
+  const missing = !existsSync(join(SRC, 'app-ads.txt'));
+  const skip = missing && 'src/app-ads.txt does not exist yet: add the exact line from AdMob, then run npm run build';
+  it('is in docs/, ends with a newline and has only valid Google lines', { skip }, () => {
+    const built = join(ROOT, 'docs', 'app-ads.txt');
+    assert.ok(existsSync(built), 'docs/app-ads.txt is missing: run npm run build');
+    const content = readFileSync(built, 'utf8');
+    assert.equal(content, text(site.get('app-ads.txt')), 'docs/app-ads.txt is out of date: run npm run build');
+    assert.ok(content.endsWith('\n'));
+    const lines = content.split(/\r?\n/).filter((line) => line !== '');
+    assert.ok(lines.length > 0);
+    for (const line of lines) assert.match(line, LINE);
+  });
 });
 
 describe('website privacy', () => {

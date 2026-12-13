@@ -51,7 +51,9 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 
 **`identity.json`** holds the publisher details for the Impressum (same data as the On & Off site). The build refuses to run without it or with placeholder values. It is git-ignored and must never be committed; copy `identity.example.json` and fill in `name`, `street`, `postalCode`, `city`, `countryDe`, `countryEn`, `email` (required) and `phone`, `vatId` (optional). The Impressum shows the site contact address from `site.config.json`.
 
-Legal texts are in `src/pages/` verbatim, one file per page and language. Platform-specific parts sit under an "On Android" subheading so "On iPhone" can be added later.
+Legal texts are in `src/pages/` verbatim, one file per page and language. Platform-specific parts of the Breastfeed Button privacy policy sit under "On iPhone" (`storage-ios`, `received-ios`, `permissions-ios`) and "On Android" (`storage-android`, `received-android`, `permissions-android`) subheadings; the support pages link to the two storage parts, so keep these ids. Ads, consent and the "Remove ads" purchase exist only on iPhone and have their own sections. A change of a legal text needs a new version number and date in its meta line.
+
+**`src/app-ads.txt`** (AdMob) is copied unchanged to `docs/app-ads.txt`, so it is served at https://aykutacarer.github.io/app-ads.txt. It holds the exact line from AdMob (Apps › app-ads.txt › How to set up app-ads.txt) and a final newline: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`. The publisher ID in it is public by design. While the file does not exist, the build leaves it out and its test is skipped.
 
 ## Contact
 
