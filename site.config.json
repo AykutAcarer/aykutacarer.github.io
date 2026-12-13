@@ -37,9 +37,9 @@
         "de": "Stillknopf"
       },
       "summary": {
-        "en": "One big button for every feed. No account; your records stay on your phone.",
-        "tr": "Her emzirme için tek büyük buton. Hesap yok; kayıtların telefonunda kalır.",
-        "de": "Ein großer Knopf für jedes Stillen. Kein Konto; deine Einträge bleiben auf deinem Telefon."
+        "en": "One big button for every feed. No account; your records never reach us.",
+        "tr": "Her emzirme için tek büyük buton. Hesap yok; kayıtların bize hiç ulaşmaz.",
+        "de": "Ein großer Knopf für jedes Stillen. Kein Konto; deine Einträge erreichen uns nie."
       },
       "icon": "img/apps/breastfeed-button.svg",
       "href": null,

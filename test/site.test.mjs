@@ -202,6 +202,30 @@ describe('copy rules', () => {
     }
   });
 
+  // Device backups (iCloud, Android Auto Backup) can copy the records to the user's own account, so
+  // the approved wording is "your records never reach us" (app decision D36).
+  it('never says records stay on the phone or device (D36)', () => {
+    const banned = {
+      en: [/stays? on (your|the|this) (phone|device)/i, /only on (your|this) (phone|device)/i],
+      tr: [/telefonunda kal/i, /cihazında kal/i, /cihazda kal/i, /yalnızca cihazında (saklan|tut)/i],
+      de: [/bleib(t|en) auf (deinem|dem) (Telefon|Gerät)/i, /nur auf (deinem|diesem) (Telefon|Gerät)/i],
+    };
+    const routes = ['', 'breastfeed-button/', 'breastfeed-button/privacy/', 'breastfeed-button/terms/', 'breastfeed-button/support/'];
+    const hits = [];
+    for (const lang of LANGS) {
+      for (const route of routes) {
+        const path = `${routeFor(lang, route)}index.html`;
+        const sentences = html(path).split(/<[^>]+>|(?<=[.!?])\s+/);
+        for (const sentence of sentences) {
+          // The purchase check does run only on the device; it is not about records.
+          if (sentence.includes('StoreKit')) continue;
+          if (banned[lang].some((pattern) => pattern.test(sentence))) hits.push(`${path}: ${sentence.trim()}`);
+        }
+      }
+    }
+    assert.deepEqual(hits, []);
+  });
+
   it('offers no left/right side option', () => {
     for (const path of uiPages) {
       // Whole words only: "Startseite" (home page) in a screenshot alt text is not a side option.
@@ -213,7 +237,7 @@ describe('copy rules', () => {
     assert.match(html('index.html'), /<h1>Small, calm apps\. No accounts\.<\/h1>/);
     assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Hesap yok\.<\/h1>/);
     assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Kein Konto\.<\/h1>/);
-    assert.match(html('index.html'), /One big button for every feed\. No account; your records stay on your phone\./);
+    assert.match(html('index.html'), /One big button for every feed\. No account; your records never reach us\./);
   });
 });
 
