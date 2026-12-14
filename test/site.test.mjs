@@ -226,10 +226,14 @@ describe('copy rules', () => {
     assert.deepEqual(hits, []);
   });
 
-  it('offers no left/right side option', () => {
-    for (const path of uiPages) {
-      // Whole words only: "Startseite" (home page) in a screenshot alt text is not a side option.
-      assert.doesNotMatch(html(path), /\bside\b|\btaraf|\bSeite\b/i, path);
+  // The app is iPhone only for now (S-2), and v1 has two log buttons instead of one.
+  it('never mentions Google Play, Android or the one big button on the app page and its home card', () => {
+    const banned = /Google Play|Android|One big button|tek büyük buton|großer Knopf/i;
+    for (const lang of LANGS) {
+      const card = html(`${routeFor(lang, '')}index.html`).match(/<li class="app-row" data-app="breastfeed-button">[\s\S]*?<\/div><\/li>/);
+      assert.ok(card, lang);
+      assert.doesNotMatch(card[0], banned, `${lang} home card`);
+      assert.doesNotMatch(html(`${routeFor(lang, 'breastfeed-button/')}index.html`), banned, `${lang} app page`);
     }
   });
 
@@ -237,7 +241,14 @@ describe('copy rules', () => {
     assert.match(html('index.html'), /<h1>Small, calm apps\. No accounts\.<\/h1>/);
     assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Hesap yok\.<\/h1>/);
     assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Kein Konto\.<\/h1>/);
-    assert.match(html('index.html'), /One big button for every feed\. No account; your records never reach us\./);
+    const summaries = {
+      en: 'One tap for every feed. No account; your records never reach us.',
+      tr: 'Her beslenme için tek dokunuş. Hesap yok; kayıtların bize hiç ulaşmaz.',
+      de: 'Ein Tipp für jede Mahlzeit. Kein Konto; deine Einträge erreichen uns nie.',
+    };
+    for (const lang of LANGS) {
+      assert.ok(html(`${routeFor(lang, '')}index.html`).includes(`<p class="app-row-summary">${summaries[lang]}</p>`), lang);
+    }
   });
 });
 
@@ -329,12 +340,21 @@ describe('config', () => {
     assert.ok(!isPlayStoreUrl('https://play.google.com/store/apps/details?id=x&ref=1'));
   });
 
-  it('shows no badge while Google Play is "soon" and the App Store "none"', () => {
+  it('shows only the App Store line, and no badge, while the App Store is "soon" and Google Play "none"', () => {
+    const lines = { en: 'Coming soon to the App Store', tr: 'Yakında App Store&#39;da', de: 'Bald im App Store' };
+    const soon = { en: 'coming soon', tr: 'yakında', de: 'bald verfügbar' };
     for (const lang of LANGS) {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      assert.doesNotMatch(source, /badge-placeholder/);
-      assert.match(source, /<p class="availability">/);
-      assert.doesNotMatch(source, /App Store/);
+      assert.doesNotMatch(source, /badge-placeholder|play-badge|store-badge/);
+      assert.deepEqual(
+        [...source.matchAll(/<p class="availability">(.*?)<\/p>/g)].map(([, line]) => line),
+        [lines[lang]],
+      );
+      const card = html(`${routeFor(lang, '')}index.html`).split('data-app="breastfeed-button"')[1];
+      assert.deepEqual(
+        [...card.matchAll(/<li class="chip[^>]*>.*?<\/li>/g)].map(([chip]) => chip),
+        [`<li class="chip chip-soon">iOS<span class="chip-note">, ${soon[lang]}</span></li>`],
+      );
     }
     const all = text(renderSite(config, VALID, { allBadges: true }).get('breastfeed-button/index.html'));
     assert.equal(all.match(/class="badge-placeholder"/g).length, 1);
@@ -357,20 +377,6 @@ describe('config', () => {
   });
 });
 
-/** Width and height of a WebP file (lossy VP8, lossless VP8L or extended VP8X). */
-function webpSize(bytes) {
-  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
-  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
-  const kind = bytes.toString('ascii', 12, 16);
-  if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
-  if (kind === 'VP8L') {
-    const bits = bytes.readUInt32LE(21);
-    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
-  }
-  assert.equal(kind, 'VP8X');
-  return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
-}
-
 const PLAY_ID = 'com.breastfeedbutton.app';
 const LEGAL = {
   en: 'Google Play and the Google Play logo are trademarks of Google LLC.',
@@ -386,8 +392,8 @@ describe('Google Play badge', () => {
   };
   const live = renderSite(released, VALID, { year: 2026 });
 
-  it('stays hidden while the status is "soon" (the live config)', () => {
-    assert.equal(config.apps[1].stores.googlePlay.status, 'soon');
+  it('stays hidden while the status is "none" (the live config)', () => {
+    assert.equal(config.apps[1].stores.googlePlay.status, 'none');
     for (const [path, bytes] of pages) {
       assert.doesNotMatch(text(bytes), /play-badge|store-legal|google-play-|trademarks|ticari marka|Marken von/, path);
     }
@@ -450,26 +456,23 @@ describe('Google Play badge', () => {
   });
 });
 
-describe('screenshots', () => {
+describe('app page', () => {
+  const features = {
+    en: ['One tap, with undo', 'Last and next feed, with an optional reminder', 'Diapers and sleep', 'Growth', 'More than one baby', 'Home Screen widget', 'History you can edit'],
+    tr: ['Tek dokunuş, geri al ile', 'Son ve sıradaki beslenme, isteğe bağlı hatırlatma', 'Bez ve uyku', 'Büyüme', 'Birden fazla bebek', 'Ana ekran widget’ı', 'Düzenlenebilir geçmiş'],
+    de: ['Ein Tipp, mit Rückgängig', 'Letzte und nächste Mahlzeit, optionale Erinnerung', 'Windeln und Schlaf', 'Wachstum', 'Mehrere Babys', 'Home-Bildschirm-Widget', 'Verlauf, den du bearbeiten kannst'],
+  };
   for (const lang of LANGS) {
-    it(`app page (${lang}) shows its own four screenshots`, () => {
+    it(`(${lang}) lists the seven v1 features in order`, () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      // The row scrolls sideways on narrow screens: keyboard users must be able to reach it.
-      assert.match(source, /<ul class="phone-list" role="list" tabindex="0" aria-labelledby="screens-heading">/);
-      const images = [...source.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
-      assert.deepEqual(
-        images.map(([, src]) => src.replace(/^.*img\//, 'img/')),
-        ['1-home', '2-history', '3-widget', '4-edit'].map((name) => `img/breastfeed-button/${lang}/${name}.webp`),
-      );
-      for (const [, src, attributes] of images) {
-        assert.match(attributes, /width="540" height="960"/);
-        assert.match(attributes, /loading="lazy"/);
-        const alt = attributes.match(/alt="([^"]+)"/)[1].replaceAll('&#39;', "'");
-        assert.ok(alt.length > 0 && alt.length <= 140, alt);
-        const file = site.get(src.replace(/^.*img\//, 'img/'));
-        assert.ok(file.length <= 200 * 1024, src);
-        assert.deepEqual(webpSize(file), [540, 960]);
-      }
+      assert.deepEqual([...source.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, heading]) => heading), features[lang]);
+    });
+
+    // The Android screenshots are gone; the iPhone ones come with the store assets.
+    it(`(${lang}) has no screenshots section and no screenshot files`, () => {
+      const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
+      assert.doesNotMatch(source, /class="screens"|screens-heading|phone-list|img\/breastfeed-button\//);
+      assert.ok(![...site.keys()].some((path) => path.startsWith('img/breastfeed-button/')));
     });
   }
 });

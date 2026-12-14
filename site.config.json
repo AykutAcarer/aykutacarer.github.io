@@ -37,20 +37,20 @@
         "de": "Stillknopf"
       },
       "summary": {
-        "en": "One big button for every feed. No account; your records never reach us.",
-        "tr": "Her emzirme için tek büyük buton. Hesap yok; kayıtların bize hiç ulaşmaz.",
-        "de": "Ein großer Knopf für jedes Stillen. Kein Konto; deine Einträge erreichen uns nie."
+        "en": "One tap for every feed. No account; your records never reach us.",
+        "tr": "Her beslenme için tek dokunuş. Hesap yok; kayıtların bize hiç ulaşmaz.",
+        "de": "Ein Tipp für jede Mahlzeit. Kein Konto; deine Einträge erreichen uns nie."
       },
       "icon": "img/apps/breastfeed-button.svg",
       "href": null,
       "theme": "breastfeed-button",
       "stores": {
         "appStore": {
-          "status": "none",
+          "status": "soon",
           "url": null
         },
         "googlePlay": {
-          "status": "soon",
+          "status": "none",
           "url": null
         }
       }

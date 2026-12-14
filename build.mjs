@@ -284,9 +284,9 @@ const PAGES = [
     route: 'breastfeed-button/',
     template: (lang) => `breastfeed-button/index.${lang}.html`,
     meta: (config, app) => ({
-      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One big button for every feed. A breastfeeding log with an optional reminder and a home-screen widget. No account, no analytics.' },
-      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her emzirme için tek büyük buton. İsteğe bağlı hatırlatma ve ana ekran widget\'ı olan emzirme kaydı. Hesap yok, analiz yok.' },
-      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein großer Knopf für jedes Stillen. Ein Stillprotokoll mit optionaler Erinnerung und Startbildschirm-Widget. Kein Konto, keine Analyse.' },
+      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One tap for every feed. A calm baby log for iPhone: feeds, diapers, sleep and growth, with an optional reminder and a Home Screen widget. No account, no analytics.' },
+      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her beslenme için tek dokunuş. iPhone için sakin bir bebek günlüğü: beslenme, bez, uyku ve büyüme; isteğe bağlı hatırlatma ve ana ekran widget\'ı. Hesap yok, analiz yok.' },
+      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein Tipp für jede Mahlzeit. Ein ruhiges Babytagebuch fürs iPhone: Mahlzeiten, Windeln, Schlaf und Wachstum, mit optionaler Erinnerung und Home-Bildschirm-Widget. Kein Konto, keine Analyse.' },
     }),
   },
   {
