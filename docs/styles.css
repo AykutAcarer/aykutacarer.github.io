@@ -569,38 +569,25 @@ a:hover {
   gap: var(--s3);
 }
 
-.store-badge {
-  display: inline-block;
-  border-radius: var(--radius-sm);
-}
-
-/* Official Google Play badge, unmodified. Padding (set per language by the build) completes the
-   clear space of a quarter of the badge height; the margin cancels it at the start edge so the
-   visible badge lines up with the text above. */
+/* Official App Store and Google Play badges, unmodified. Padding (set per language by the build)
+   gives the clear space of a quarter of the badge height; the margin cancels it at the start edge
+   so the visible badge lines up with the text above. */
+.app-store-badge,
 .play-badge {
   display: inline-block;
   line-height: 0;
   border-radius: var(--radius-sm);
 }
 
+.app-store-badge img,
 .play-badge img {
   display: block;
   max-width: none;
 }
 
-/* Draft only: stands in for the official, unmodified store artwork (48 px high). */
-.badge-placeholder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 9rem;
-  height: 3rem;
-  background: #D6D6D6;
-  border: 1px dashed #6B6B6B;
-  border-radius: var(--radius-sm);
-  color: #2E2E2E;
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
+/* Keeps the exact proportions of Apple's artwork; the width attribute is rounded. */
+.app-store-badge img {
+  width: auto;
 }
 
 .availability {
@@ -674,8 +661,9 @@ a:hover {
 @media (min-width: 52rem) {
   .phone-list {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s5);
+    max-width: 44rem;
     margin: 0;
     padding: 0;
     overflow: visible;

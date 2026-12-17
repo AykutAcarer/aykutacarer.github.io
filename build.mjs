@@ -214,7 +214,6 @@ const UI = {
     opensSite: (name) => `Opens the ${name} website`,
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
-    badgePlaceholder: 'badge placeholder',
     playLegal: 'Google Play and the Google Play logo are trademarks of Google LLC.',
     appLinks: (name) => `${name}: more information`,
     breadcrumb: 'Breadcrumb',
@@ -231,7 +230,6 @@ const UI = {
     opensSite: (name) => `${name} web sitesini açar`,
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
     badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
-    badgePlaceholder: 'rozet yer tutucusu',
     playLegal: "Google Play ve Google Play logosu, Google LLC'nin ticari markalarıdır.",
     appLinks: (name) => `${name}: daha fazla bilgi`,
     breadcrumb: 'Konum',
@@ -248,7 +246,6 @@ const UI = {
     opensSite: (name) => `Öffnet die Website von ${name}`,
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
-    badgePlaceholder: 'Platzhalter für das Store-Logo',
     playLegal: 'Google Play und das Google Play-Logo sind Marken von Google LLC.',
     appLinks: (name) => `${name}: weitere Informationen`,
     breadcrumb: 'Pfad',
@@ -440,22 +437,58 @@ function playBadge(url, lang, root, ui) {
     : `<span class="play-badge" style="${style}">${img}</span>`;
 }
 
+/*
+ * Official black "Download on the App Store" badges, Apple's unmodified SVGs. The artwork fills the
+ * whole file (no transparent margin); width and height are the files' own, in SVG units.
+ */
+const APP_STORE_BADGE = {
+  en: { file: 'img/badges/app-store-en.svg', width: 119.66407, height: 40 },
+  tr: { file: 'img/badges/app-store-tr.svg', width: 151.29018, height: 40 },
+  de: { file: 'img/badges/app-store-de.svg', width: 119.66407, height: 40 },
+};
 /**
- * Store area of an app page: the official badge for Google Play when it is available, a grey
- * placeholder for the App Store when it is available (official artwork not added yet), a text
- * line for a store marked soon, nothing for none.
+ * Height of the badge in CSS pixels. Apple's Marketing Resources and Identity Guidelines (App Store
+ * badges, Graphic Standards): at least 40 px onscreen, clear space of a quarter of the height.
+ */
+export const APP_STORE_BADGE_HEIGHT = 48;
+
+/** Size of the badge image and the padding that gives it its clear space on every side. */
+export function appStoreBadgeLayout(lang) {
+  const badge = APP_STORE_BADGE[lang];
+  return {
+    file: badge.file,
+    width: Math.round((badge.width * APP_STORE_BADGE_HEIGHT) / badge.height),
+    height: APP_STORE_BADGE_HEIGHT,
+    pad: Math.ceil(APP_STORE_BADGE_HEIGHT / 4),
+  };
+}
+
+function appStoreBadge(url, lang, root, ui) {
+  const { file, width, height, pad } = appStoreBadgeLayout(lang);
+  const img =
+    `<img src="${root}${file}" width="${width}" height="${height}" ` +
+    `alt="${escapeHtml(ui.badgeAlt.appStore)}">`;
+  // The negative margin cancels the clear space at the start edge, so the badge lines up with the text.
+  const style = `padding:${pad}px;margin-left:-${pad}px`;
+  return url
+    ? `<a class="app-store-badge" style="${style}" href="${escapeHtml(url)}">${img}</a>`
+    : `<span class="app-store-badge" style="${style}">${img}</span>`;
+}
+
+const STORE_BADGE = { appStore: appStoreBadge, googlePlay: playBadge };
+
+/**
+ * Store area of an app page: the official badge of each store where the app is available, App
+ * Store first (Apple asks for that when there are several), a text line for a store marked soon,
+ * nothing for none.
  */
 function storeArea(app, lang, root, ui, allBadges) {
   const badges = [];
   const lines = [];
   for (const store of Object.keys(STORES)) {
     const { status, url } = app.stores[store];
-    if ((status === 'available' || allBadges) && store === 'googlePlay') {
-      badges.push(playBadge(url, lang, root, ui));
-    } else if (status === 'available' || allBadges) {
-      const label = `${ui.badgeAlt[store]} (${ui.badgePlaceholder})`;
-      const box = `<span class="badge-placeholder" role="img" aria-label="${escapeHtml(label)}">badge</span>`;
-      badges.push(url ? `<a class="store-badge" href="${escapeHtml(url)}">${box}</a>` : box);
+    if (status === 'available' || allBadges) {
+      badges.push(STORE_BADGE[store](url, lang, root, ui));
     } else if (status === 'soon') {
       lines.push(`<p class="availability">${escapeHtml(ui.comingSoon[store])}</p>`);
     }

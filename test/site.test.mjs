@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, posix } from 'node:path';
@@ -7,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 import {
   LANGS,
+  APP_STORE_BADGE_HEIGHT,
   appAdsFile,
+  appStoreBadgeLayout,
   isAppStoreUrl,
   isPlayStoreUrl,
   loadConfig,
@@ -335,30 +338,28 @@ describe('config', () => {
 
   it('checks the store links', () => {
     assert.ok(isAppStoreUrl('https://apps.apple.com/app/id6829474719'));
+    assert.ok(isAppStoreUrl('https://apps.apple.com/app/id6841872195'));
     assert.ok(!isAppStoreUrl('https://apps.apple.com.evil.example/app'));
     assert.ok(isPlayStoreUrl('https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff'));
     assert.ok(!isPlayStoreUrl('https://play.google.com/store/apps/details?id=x&ref=1'));
   });
 
-  it('shows only the App Store line, and no badge, while the App Store is "soon" and Google Play "none"', () => {
-    const lines = { en: 'Coming soon to the App Store', tr: 'Yakında App Store&#39;da', de: 'Bald im App Store' };
-    const soon = { en: 'coming soon', tr: 'yakında', de: 'bald verfügbar' };
+  it('shows the App Store badge, no "coming soon" line and no Google Play badge (App Store "available", Google Play "none")', () => {
     for (const lang of LANGS) {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      assert.doesNotMatch(source, /badge-placeholder|play-badge|store-badge/);
-      assert.deepEqual(
-        [...source.matchAll(/<p class="availability">(.*?)<\/p>/g)].map(([, line]) => line),
-        [lines[lang]],
-      );
-      const card = html(`${routeFor(lang, '')}index.html`).split('data-app="breastfeed-button"')[1];
+      assert.equal(source.match(/class="app-store-badge"/g)?.length, 1, lang);
+      assert.doesNotMatch(source, /badge-placeholder|play-badge|class="store-badge"|class="availability"|Coming soon|Yakında|Bald im/);
+      const card = html(`${routeFor(lang, '')}index.html`).split('data-app="breastfeed-button"')[1].split('</li>\n')[0];
       assert.deepEqual(
         [...card.matchAll(/<li class="chip[^>]*>.*?<\/li>/g)].map(([chip]) => chip),
-        [`<li class="chip chip-soon">iOS<span class="chip-note">, ${soon[lang]}</span></li>`],
+        ['<li class="chip">iOS</li>'],
       );
     }
+    // With every store shown, the App Store badge comes first (Apple's rule for several badges).
     const all = text(renderSite(config, VALID, { allBadges: true }).get('breastfeed-button/index.html'));
-    assert.equal(all.match(/class="badge-placeholder"/g).length, 1);
+    assert.equal(all.match(/class="app-store-badge"/g).length, 1);
     assert.equal(all.match(/class="play-badge"/g).length, 1);
+    assert.ok(all.indexOf('class="app-store-badge"') < all.indexOf('class="play-badge"'));
   });
 
   it('keeps On & Off a card that links only to its own site', () => {
@@ -374,6 +375,60 @@ describe('config', () => {
     const png = site.get('img/apps/onandoff.png');
     assert.equal(png.readUInt32BE(16), 256);
     assert.equal(png.readUInt32BE(20), 256);
+  });
+});
+
+const APP_STORE_URL = 'https://apps.apple.com/app/id6841872195';
+// SHA-256 of Apple's black badges as the owner committed them. They must never be edited.
+const APP_STORE_BADGE_SHA256 = {
+  en: 'a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f',
+  tr: 'b85100fb20198a13c50a056f49ba2889d0510ac4a40e54cd3e19a578299e0170',
+  de: '4f2967e1f642dd16eec36ac4022f07b7a881cab6301a13be3a4ccfcd3206a614',
+};
+
+describe('App Store badge', () => {
+  it('is live in the config with the app link', () => {
+    assert.deepEqual(config.apps[1].stores.appStore, { status: 'available', url: APP_STORE_URL });
+  });
+
+  it('shows the official badge of the page language, linked to the app', () => {
+    const alts = { en: 'Download on the App Store', tr: 'App Store&#39;dan indirin', de: 'Laden im App Store' };
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
+      const { width, height, pad } = appStoreBadgeLayout(lang);
+      const badges = [
+        ...source.matchAll(
+          /<a class="app-store-badge" style="([^"]*)" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" alt="([^"]*)"><\/a>/g,
+        ),
+      ];
+      assert.equal(badges.length, 1, lang);
+      const [, style, href, src, w, h, alt] = badges[0];
+      assert.equal(style, `padding:${pad}px;margin-left:-${pad}px`);
+      assert.equal(href, APP_STORE_URL);
+      assert.ok(src.endsWith(`img/badges/app-store-${lang}.svg`), src);
+      assert.deepEqual([Number(w), Number(h)], [width, height]);
+      assert.equal(alt, alts[lang]);
+    }
+  });
+
+  it('ships the badge files byte-identical to the committed ones', () => {
+    for (const lang of LANGS) {
+      const file = readFileSync(join(SRC, 'img', 'badges', `app-store-${lang}.svg`));
+      assert.equal(createHash('sha256').update(file).digest('hex'), APP_STORE_BADGE_SHA256[lang], lang);
+      assert.deepEqual(site.get(`img/badges/app-store-${lang}.svg`), file, lang);
+    }
+  });
+
+  it('is at least 40 px high with clear space of a quarter of its height, in the artwork\'s proportions', () => {
+    assert.ok(APP_STORE_BADGE_HEIGHT >= 40);
+    for (const lang of LANGS) {
+      const svg = readFileSync(join(SRC, 'img', 'badges', `app-store-${lang}.svg`), 'utf8');
+      const [, fileWidth, fileHeight] = svg.match(/<svg[^>]* width="([\d.]+)" height="([\d.]+)"/);
+      const { width, height, pad } = appStoreBadgeLayout(lang);
+      assert.equal(height, APP_STORE_BADGE_HEIGHT);
+      assert.ok(Math.abs(width - (fileWidth * height) / fileHeight) <= 0.5, lang);
+      assert.ok(pad >= height / 4, lang);
+    }
   });
 });
 
@@ -456,6 +511,34 @@ describe('Google Play badge', () => {
   });
 });
 
+const SCREENS = ['01-home', '02-history', '03-sleep', '04-diapers', '05-growth', '06-widget'];
+const SCREEN_ALTS = {
+  en: [
+    'Home screen: Breast milk and Formula buttons, the last and next feed, and the details card.',
+    "History: today's feeds with a daily summary.",
+    'Sleep: the last 7 days as a chart.',
+    "Diapers: today's count and list.",
+    'Growth: weight chart and the latest measurement.',
+    'Home Screen widgets showing the last and next feed.',
+  ],
+  tr: [
+    'Ana ekran: Anne sütü ve Mama düğmeleri, son ve sıradaki beslenme, ayrıntı kartı.',
+    'Geçmiş: bugünün beslenmeleri ve günlük özet.',
+    'Uyku: son 7 gün grafikte.',
+    'Bez: bugünün sayısı ve listesi.',
+    'Büyüme: kilo grafiği ve son ölçüm.',
+    'Son ve sıradaki beslenmeyi gösteren ana ekran widget’ları.',
+  ],
+  de: [
+    'Startbildschirm: Muttermilch- und Pre-Nahrung-Knopf, letzte und nächste Mahlzeit, Detailkarte.',
+    'Verlauf: die Mahlzeiten von heute mit Tagesübersicht.',
+    'Schlaf: die letzten 7 Tage als Diagramm.',
+    'Windeln: Anzahl und Liste von heute.',
+    'Wachstum: Gewichtsdiagramm und letzte Messung.',
+    'Home-Bildschirm-Widgets mit letzter und nächster Mahlzeit.',
+  ],
+};
+
 describe('app page', () => {
   const features = {
     en: ['One tap, with undo', 'Last and next feed, with an optional reminder', 'Diapers and sleep', 'Growth', 'More than one baby', 'Home Screen widget', 'History you can edit'],
@@ -468,11 +551,25 @@ describe('app page', () => {
       assert.deepEqual([...source.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, heading]) => heading), features[lang]);
     });
 
-    // The Android screenshots are gone; the iPhone ones come with the store assets.
-    it(`(${lang}) has no screenshots section and no screenshot files`, () => {
+    it(`(${lang}) shows six iPhone screenshots with their alt texts, after the feature list`, () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      assert.doesNotMatch(source, /class="screens"|screens-heading|phone-list|img\/breastfeed-button\//);
-      assert.ok(![...site.keys()].some((path) => path.startsWith('img/breastfeed-button/')));
+      assert.ok(source.indexOf('class="features"') < source.indexOf('class="screens"'));
+      assert.ok(source.indexOf('class="screens"') < source.indexOf('class="private"'));
+      // The row scrolls sideways on narrow screens: keyboard users must be able to reach it.
+      assert.match(source, /<ul class="phone-list" role="list" tabindex="0" aria-labelledby="screens-heading">/);
+      const images = [...source.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
+      assert.deepEqual(
+        images.map(([, src]) => src.replace(/^.*img\//, 'img/')),
+        SCREENS.map((name) => `img/breastfeed-button/${lang}/${name}.png`),
+      );
+      const alts = images.map(([, , attributes]) => attributes.match(/alt="([^"]+)"/)[1].replaceAll('&#39;', "'"));
+      assert.deepEqual(alts, SCREEN_ALTS[lang]);
+      for (const [, src, attributes] of images) {
+        assert.match(attributes, /^ width="540" height="1171" loading="lazy" decoding="async" alt="/);
+        const file = site.get(src.replace(/^.*img\//, 'img/'));
+        assert.equal(file.toString('ascii', 1, 4), 'PNG');
+        assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [540, 1171]);
+      }
     });
   }
 });

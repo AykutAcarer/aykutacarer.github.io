@@ -46,8 +46,8 @@
       "theme": "breastfeed-button",
       "stores": {
         "appStore": {
-          "status": "soon",
-          "url": null
+          "status": "available",
+          "url": "https://apps.apple.com/app/id6841872195"
         },
         "googlePlay": {
           "status": "none",
