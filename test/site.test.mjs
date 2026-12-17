@@ -446,9 +446,9 @@ describe('App Store badge', () => {
 
 const PLAY_ID = 'com.breastfeedbutton.app';
 const APPLE_LEGAL = {
-  en: 'Apple, the Apple logo, iPhone and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.',
-  tr: 'Apple, Apple logosu, iPhone ve App Store, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır.',
-  de: 'Apple, das Apple Logo, iPhone und App Store sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind.',
+  en: 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.',
+  tr: 'Apple ve Apple logosu, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.’in hizmet markasıdır.',
+  de: 'Apple und das Apple Logo sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc.',
 };
 const LEGAL = {
   en: 'Google Play and the Google Play logo are trademarks of Google LLC.',
