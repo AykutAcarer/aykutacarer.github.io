@@ -214,6 +214,7 @@ const UI = {
     opensSite: (name) => `Opens the ${name} website`,
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
+    appleLegal: 'Apple, the Apple logo, iPhone and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.',
     playLegal: 'Google Play and the Google Play logo are trademarks of Google LLC.',
     appLinks: (name) => `${name}: more information`,
     breadcrumb: 'Breadcrumb',
@@ -230,6 +231,7 @@ const UI = {
     opensSite: (name) => `${name} web sitesini açar`,
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
     badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
+    appleLegal: 'Apple, Apple logosu, iPhone ve App Store, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır.',
     playLegal: "Google Play ve Google Play logosu, Google LLC'nin ticari markalarıdır.",
     appLinks: (name) => `${name}: daha fazla bilgi`,
     breadcrumb: 'Konum',
@@ -246,6 +248,7 @@ const UI = {
     opensSite: (name) => `Öffnet die Website von ${name}`,
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
+    appleLegal: 'Apple, das Apple Logo, iPhone und App Store sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind.',
     playLegal: 'Google Play und das Google Play-Logo sind Marken von Google LLC.',
     appLinks: (name) => `${name}: weitere Informationen`,
     breadcrumb: 'Pfad',
@@ -528,9 +531,14 @@ function renderPage(page, config, identity, options) {
   const stores = page.app && content.includes('{{storeArea}}')
     ? storeArea(page.app, page.lang, root, ui, options.allBadges)
     : '';
-  // Google's trademark line goes with every page that shows the Play badge.
-  const storeLegal = stores.includes('class="play-badge"')
-    ? `<p class="wrap store-legal">${escapeHtml(ui.playLegal)}</p>`
+  // Each store's trademark notice goes with every page that shows its badge, Apple's first like
+  // the badges (Apple's Marketing Guidelines, Legal Requirements: Credit Lines).
+  const notices = [
+    stores.includes('class="app-store-badge"') ? ui.appleLegal : null,
+    stores.includes('class="play-badge"') ? ui.playLegal : null,
+  ].filter((notice) => notice !== null);
+  const storeLegal = notices.length > 0
+    ? `<p class="wrap store-legal">${escapeHtml(notices.join(' '))}</p>`
     : '';
   return fill(layout, identity, {
     root,

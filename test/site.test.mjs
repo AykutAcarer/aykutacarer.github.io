@@ -419,6 +419,18 @@ describe('App Store badge', () => {
     }
   });
 
+  it('adds Apple\'s trademark notice in the footer of the pages with the badge and nowhere else', () => {
+    const notices = Object.values(APPLE_LEGAL);
+    const withBadge = pages.filter(([, bytes]) => text(bytes).includes('class="app-store-badge"')).map(([path]) => path).sort();
+    const withNotice = pages.filter(([, bytes]) => notices.some((notice) => text(bytes).includes(notice))).map(([path]) => path).sort();
+    assert.deepEqual(withBadge, ['breastfeed-button/index.html', 'de/breastfeed-button/index.html', 'tr/breastfeed-button/index.html']);
+    assert.deepEqual(withNotice, withBadge);
+    for (const lang of LANGS) {
+      const footer = html(`${routeFor(lang, 'breastfeed-button/')}index.html`).split('<footer')[1];
+      assert.ok(footer.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]}</p>`), lang);
+    }
+  });
+
   it('is at least 40 px high with clear space of a quarter of its height, in the artwork\'s proportions', () => {
     assert.ok(APP_STORE_BADGE_HEIGHT >= 40);
     for (const lang of LANGS) {
@@ -433,6 +445,11 @@ describe('App Store badge', () => {
 });
 
 const PLAY_ID = 'com.breastfeedbutton.app';
+const APPLE_LEGAL = {
+  en: 'Apple, the Apple logo, iPhone and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.',
+  tr: 'Apple, Apple logosu, iPhone ve App Store, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır.',
+  de: 'Apple, das Apple Logo, iPhone und App Store sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind.',
+};
 const LEGAL = {
   en: 'Google Play and the Google Play logo are trademarks of Google LLC.',
   tr: 'Google Play ve Google Play logosu, Google LLC&#39;nin ticari markalarıdır.',
@@ -450,7 +467,8 @@ describe('Google Play badge', () => {
   it('stays hidden while the status is "none" (the live config)', () => {
     assert.equal(config.apps[1].stores.googlePlay.status, 'none');
     for (const [path, bytes] of pages) {
-      assert.doesNotMatch(text(bytes), /play-badge|store-legal|google-play-|trademarks|ticari marka|Marken von/, path);
+      assert.doesNotMatch(text(bytes), /play-badge|google-play-/, path);
+      assert.ok(!Object.values(LEGAL).some((notice) => text(bytes).includes(notice)), path);
     }
   });
 
@@ -471,7 +489,8 @@ describe('Google Play badge', () => {
       assert.deepEqual([Number(w), Number(h)], [width, height]);
       assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den indirin', de: 'Jetzt bei Google Play' }[lang]);
       assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
-      assert.ok(source.includes(`<p class="wrap store-legal">${LEGAL[lang]}</p>`), lang);
+      // Both notices in one line, Apple's first like the badges.
+      assert.ok(source.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
     }
   });
 
@@ -481,7 +500,7 @@ describe('Google Play badge', () => {
       .map(([path]) => path)
       .sort();
     const withLegal = [...live]
-      .filter(([path, bytes]) => path.endsWith('.html') && text(bytes).includes('store-legal'))
+      .filter(([path, bytes]) => path.endsWith('.html') && Object.values(LEGAL).some((notice) => text(bytes).includes(notice)))
       .map(([path]) => path)
       .sort();
     assert.deepEqual(withBadge, ['breastfeed-button/index.html', 'de/breastfeed-button/index.html', 'tr/breastfeed-button/index.html']);

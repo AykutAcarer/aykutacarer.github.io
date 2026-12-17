@@ -342,7 +342,7 @@ a:hover {
   margin: 0;
 }
 
-/* Google's trademark line, only on pages that show the Play badge. */
+/* Trademark notices of Apple and Google, only on pages that show their badges. */
 .site-footer .store-legal {
   margin-top: calc(-1 * var(--s4));
   padding-bottom: var(--s7);
