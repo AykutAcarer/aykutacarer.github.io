@@ -1,5 +1,5 @@
 <footer class="site-footer" lang="{{uiLang}}">
-<div class="wrap footer-row">
+<div class="wrap footer-inner">
 <nav aria-label="{{footerLabel}}">
 <ul class="footer-links">
 <li><a href="{{impressumHref}}">{{impressumLabel}}</a></li>
@@ -7,7 +7,9 @@
 <li>{{contactLabel}}: <a href="mailto:{{contact}}">{{contact}}</a></li>
 </ul>
 </nav>
-<p class="copyright">© {{year}} {{owner}}</p>
+<p class="footer-follow"><span class="footer-follow-label">{{followLabel}}</span> {{socialInline}}</p>
+<p class="copyright">© {{year}} {{owner}} · {{siteName}}</p>
+<p class="run-by">{{runBy}}</p>
 </div>
 {{storeLegal}}
 </footer>

@@ -1,12 +1,30 @@
 <div class="wrap">
-<section class="intro">
-<h1>Small, calm apps. No accounts.</h1>
+<section class="home-hero" aria-labelledby="home-title">
+<div class="home-hero-text">
+<h1 id="home-title">{{tagline}}</h1>
+<p class="home-intro">Quiet Tap Studio makes focused apps for everyday life. Each one does one job well and stays out of your way.</p>
+</div>
+{{rings}}
 </section>
 
-<section class="apps" aria-labelledby="apps-heading">
-<h2 id="apps-heading" class="sr-only">Apps</h2>
-<ul class="app-list">
+<section class="home-section home-apps" aria-labelledby="apps-heading">
+<h2 id="apps-heading">Our apps</h2>
+<ul class="app-cards" role="list">
 {{appList}}
 </ul>
+</section>
+
+<section class="home-section home-build" aria-labelledby="build-heading">
+<h2 id="build-heading">How we build</h2>
+<ul class="build-list" role="list">
+<li><h3>One job, done well</h3><p>Each app solves one everyday problem, without clutter.</p></li>
+<li><h3>No account</h3><p>Open the app and start. No sign-up, no password.</p></li>
+<li><h3>Your entries stay with you</h3><p>What you enter is stored on your device. We run no servers that keep it.</p></li>
+</ul>
+</section>
+
+<section class="home-section home-follow" aria-labelledby="follow-heading">
+<h2 id="follow-heading">Follow Quiet Tap Studio</h2>
+{{socialList}}
 </section>
 </div>

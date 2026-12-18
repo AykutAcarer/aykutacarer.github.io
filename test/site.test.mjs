@@ -46,6 +46,16 @@ const pages = [...site].filter(([path]) => path.endsWith('.html'));
 const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf8'));
 const html = (path) => text(site.get(path));
 
+/** The card of an app on the home page of a language. */
+const homeCard = (lang, slug) =>
+  html(`${lang === 'en' ? '' : `${lang}/`}index.html`).match(new RegExp(`<li class="app-card" data-app="${slug}">[\\s\\S]*?</li>`))?.[0];
+const LEARN_MORE = { en: 'Learn more', tr: 'Daha fazla bilgi', de: 'Mehr erfahren' };
+// Pages with store badges: the Breastfeed Button pages and the home pages (app cards).
+const BADGE_PAGES = [
+  'index.html', 'tr/index.html', 'de/index.html',
+  'breastfeed-button/index.html', 'tr/breastfeed-button/index.html', 'de/breastfeed-button/index.html',
+];
+
 const ROUTES = [
   '',
   'privacy/',
@@ -62,14 +72,18 @@ const filesUnder = (dir) =>
     .filter((path) => statSync(path).isFile());
 
 /**
- * http(s) is allowed only as the href of an <a>, which loads nothing by itself. SVG namespace
- * declarations are names, not requests. Returns the external references that remain.
+ * http(s) is allowed only where it loads nothing: the href of an <a>, of a canonical or alternate
+ * <link>, and the content of an Open Graph or Twitter <meta> (read by other sites when the page is
+ * shared). SVG namespace declarations are names, not requests. Returns the external references
+ * that remain.
  */
 function externalReferences(source, kind) {
   let rest = source;
   if (kind === 'html' || kind === 'svg') {
     rest = rest
       .replace(/<a\b[^>]*>/gi, (tag) => tag.replace(/\shref="https?:\/\/[^"]*"/gi, ''))
+      .replace(/<link rel="(canonical|alternate)"[^>]*>/gi, (tag) => tag.replace(/\shref="https?:\/\/[^"]*"/gi, ''))
+      .replace(/<meta (property="og:[a-z:_]+"|name="twitter:[a-z:_]+")[^>]*>/gi, (tag) => tag.replace(/\scontent="https?:\/\/[^"]*"/gi, ''))
       .replace(/\sxmlns(:\w+)?="http:\/\/www\.w3\.org\/[^"]*"/gi, '');
   }
   return [...rest.matchAll(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"')]*/gi)].map(([match]) => match);
@@ -145,7 +159,6 @@ describe('pages', () => {
 
   it('puts Impressum, website privacy and contact in every footer', () => {
     for (const [path, bytes] of pages) {
-      if (path === '404.html') continue;
       const footer = text(bytes).split('<footer')[1];
       assert.match(footer, /impressum\/"/, path);
       assert.match(footer, /privacy\/"/, path);
@@ -233,24 +246,24 @@ describe('copy rules', () => {
   it('never mentions Google Play, Android or the one big button on the app page and its home card', () => {
     const banned = /Google Play|Android|One big button|tek büyük buton|großer Knopf/i;
     for (const lang of LANGS) {
-      const card = html(`${routeFor(lang, '')}index.html`).match(/<li class="app-row" data-app="breastfeed-button">[\s\S]*?<\/div><\/li>/);
+      const card = homeCard(lang, 'breastfeed-button');
       assert.ok(card, lang);
-      assert.doesNotMatch(card[0], banned, `${lang} home card`);
+      assert.doesNotMatch(card, banned, `${lang} home card`);
       assert.doesNotMatch(html(`${routeFor(lang, 'breastfeed-button/')}index.html`), banned, `${lang} app page`);
     }
   });
 
   it('uses the agreed home lines', () => {
-    assert.match(html('index.html'), /<h1>Small, calm apps\. No accounts\.<\/h1>/);
-    assert.match(html('tr/index.html'), /<h1>Küçük, sakin uygulamalar\. Hesap yok\.<\/h1>/);
-    assert.match(html('de/index.html'), /<h1>Kleine, ruhige Apps\. Kein Konto\.<\/h1>/);
+    assert.match(html('index.html'), /<h1 id="home-title">Small, calm apps\.<\/h1>/);
+    assert.match(html('tr/index.html'), /<h1 id="home-title">Küçük, sakin uygulamalar\.<\/h1>/);
+    assert.match(html('de/index.html'), /<h1 id="home-title">Kleine, ruhige Apps\.<\/h1>/);
     const summaries = {
       en: 'One tap for every feed. No account; your records never reach us.',
       tr: 'Her beslenme için tek dokunuş. Hesap yok; kayıtların bize hiç ulaşmaz.',
       de: 'Ein Tipp für jede Mahlzeit. Kein Konto; deine Einträge erreichen uns nie.',
     };
     for (const lang of LANGS) {
-      assert.ok(html(`${routeFor(lang, '')}index.html`).includes(`<p class="app-row-summary">${summaries[lang]}</p>`), lang);
+      assert.ok(homeCard(lang, 'breastfeed-button').includes(`<p class="app-card-summary">${summaries[lang]}</p>`), lang);
     }
   });
 });
@@ -276,6 +289,10 @@ describe('no external requests', () => {
     assert.equal(externalReferences('<script src="//cdn.example.com/a.js"></script>', 'html').length, 1);
     assert.equal(externalReferences('a { background: url(https://x.example.com/i.png) }', 'css').length, 1);
     assert.equal(externalReferences('<a href="https://example.com/">ok</a>', 'html').length, 0);
+    assert.equal(externalReferences('<link rel="preload" href="https://cdn.example.com/f.ttf" as="font">', 'html').length, 1);
+    assert.equal(externalReferences('<link rel="icon" href="https://cdn.example.com/i.png">', 'html').length, 1);
+    assert.equal(externalReferences('<link rel="canonical" href="https://example.com/">', 'html').length, 0);
+    assert.equal(externalReferences('<meta property="og:image" content="https://example.com/i.png">', 'html').length, 0);
   });
 });
 
@@ -349,11 +366,11 @@ describe('config', () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
       assert.equal(source.match(/class="app-store-badge"/g)?.length, 1, lang);
       assert.doesNotMatch(source, /badge-placeholder|play-badge|class="store-badge"|class="availability"|Coming soon|Yakında|Bald im/);
-      const card = html(`${routeFor(lang, '')}index.html`).split('data-app="breastfeed-button"')[1].split('</li>\n')[0];
-      assert.deepEqual(
-        [...card.matchAll(/<li class="chip[^>]*>.*?<\/li>/g)].map(([chip]) => chip),
-        ['<li class="chip">iOS</li>'],
-      );
+      // Its home card shows the same: the App Store badge only.
+      const card = homeCard(lang, 'breastfeed-button');
+      assert.equal(card.match(/class="app-store-badge"/g)?.length, 1, lang);
+      assert.ok(card.includes(`href="${APP_STORE_URL}"`), lang);
+      assert.doesNotMatch(card, /play-badge|class="availability"/, lang);
     }
     // With every store shown, the App Store badge comes first (Apple's rule for several badges).
     const all = text(renderSite(config, VALID, { allBadges: true }).get('breastfeed-button/index.html'));
@@ -362,13 +379,21 @@ describe('config', () => {
     assert.ok(all.indexOf('class="app-store-badge"') < all.indexOf('class="play-badge"'));
   });
 
-  it('keeps On & Off a card that links only to its own site', () => {
+  it('links the On & Off card to its own site in the page language, with both store badges', () => {
+    const sites = {
+      en: 'https://aykutacarer.github.io/onandoff-site/',
+      tr: 'https://aykutacarer.github.io/onandoff-site/tr/',
+      de: 'https://aykutacarer.github.io/onandoff-site/',
+    };
     for (const lang of LANGS) {
-      const source = html(`${routeFor(lang, '')}index.html`);
-      assert.match(source, /<a href="https:\/\/aykutacarer\.github\.io\/onandoff-site\/">On &amp; Off<\/a>/);
-      assert.doesNotMatch(source, /apps\.apple\.com|play\.google\.com/);
+      const card = homeCard(lang, 'onandoff');
+      assert.ok(card.includes(`<p class="app-card-more"><a href="${sites[lang]}">${LEARN_MORE[lang]}<span class="sr-only">: On &amp; Off</span></a></p>`), lang);
+      assert.ok(card.includes('href="https://apps.apple.com/app/id6829474719"'), lang);
+      assert.ok(card.includes(`href="https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&amp;hl=${lang}"`), lang);
+      assert.ok(card.indexOf('class="app-store-badge"') < card.indexOf('class="play-badge"'), lang);
     }
-    assert.ok(![...site.keys()].some((path) => path.startsWith('onandoff/')));
+    // On & Off keeps its own site: no pages of it here.
+    assert.ok(![...site.keys()].some((path) => /(^|\/)onandoff/.test(path) && !path.startsWith('img/apps/')));
   });
 
   it('ships the On & Off icon at 256 px', () => {
@@ -423,11 +448,14 @@ describe('App Store badge', () => {
     const notices = Object.values(APPLE_LEGAL);
     const withBadge = pages.filter(([, bytes]) => text(bytes).includes('class="app-store-badge"')).map(([path]) => path).sort();
     const withNotice = pages.filter(([, bytes]) => notices.some((notice) => text(bytes).includes(notice))).map(([path]) => path).sort();
-    assert.deepEqual(withBadge, ['breastfeed-button/index.html', 'de/breastfeed-button/index.html', 'tr/breastfeed-button/index.html']);
+    assert.deepEqual(withBadge, [...BADGE_PAGES].sort());
     assert.deepEqual(withNotice, withBadge);
     for (const lang of LANGS) {
       const footer = html(`${routeFor(lang, 'breastfeed-button/')}index.html`).split('<footer')[1];
       assert.ok(footer.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]}</p>`), lang);
+      // The home page shows On & Off's Google Play badge too, so both notices, Apple's first.
+      const home = html(`${routeFor(lang, '')}index.html`).split('<footer')[1];
+      assert.ok(home.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
     }
   });
 
@@ -464,11 +492,17 @@ describe('Google Play badge', () => {
   };
   const live = renderSite(released, VALID, { year: 2026 });
 
-  it('stays hidden while the status is "none" (the live config)', () => {
+  it('stays hidden for Breastfeed Button while its status is "none" (the live config)', () => {
     assert.equal(config.apps[1].stores.googlePlay.status, 'none');
+    const homes = LANGS.map((lang) => `${routeFor(lang, '')}index.html`);
     for (const [path, bytes] of pages) {
+      if (homes.includes(path)) continue; // On & Off's card has its badge; checked below.
       assert.doesNotMatch(text(bytes), /play-badge|google-play-/, path);
       assert.ok(!Object.values(LEGAL).some((notice) => text(bytes).includes(notice)), path);
+    }
+    for (const lang of LANGS) {
+      assert.doesNotMatch(homeCard(lang, 'breastfeed-button'), /play-badge|google-play-/, lang);
+      assert.equal(html(`${routeFor(lang, '')}index.html`).match(/class="play-badge"/g)?.length, 1, lang);
     }
   });
 
@@ -503,7 +537,7 @@ describe('Google Play badge', () => {
       .filter(([path, bytes]) => path.endsWith('.html') && Object.values(LEGAL).some((notice) => text(bytes).includes(notice)))
       .map(([path]) => path)
       .sort();
-    assert.deepEqual(withBadge, ['breastfeed-button/index.html', 'de/breastfeed-button/index.html', 'tr/breastfeed-button/index.html']);
+    assert.deepEqual(withBadge, [...BADGE_PAGES].sort());
     assert.deepEqual(withLegal, withBadge);
   });
 

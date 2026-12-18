@@ -1,7 +1,19 @@
 {
-  "siteName": "Aykut Acarer · Apps",
+  "siteName": "Quiet Tap Studio",
+  "siteUrl": "https://aykutacarer.github.io",
+  "tagline": {
+    "en": "Small, calm apps.",
+    "tr": "Küçük, sakin uygulamalar.",
+    "de": "Kleine, ruhige Apps."
+  },
   "owner": "Aykut Acarer",
   "contactEmail": "info.apps.acarer@gmail.com",
+  "social": [
+    { "name": "Instagram", "url": "https://www.instagram.com/quiettapstudio/" },
+    { "name": "TikTok", "url": "https://www.tiktok.com/@quiet.tap.studio" },
+    { "name": "X", "url": "https://x.com/quiettapstudio" },
+    { "name": "Facebook", "url": "https://www.facebook.com/profile.php?id=61597666083852" }
+  ],
   "apps": [
     {
       "slug": "onandoff",
@@ -11,12 +23,16 @@
         "de": "On & Off"
       },
       "summary": {
-        "en": "Rotation calendar. Set your rotation once and see every work day and day off for years ahead.",
-        "tr": "Vardiya takvimi. Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.",
-        "de": "Schichtkalender. Gib deinen Rhythmus einmal ein und sieh jeden Arbeitstag und freien Tag für Jahre im Voraus."
+        "en": "Shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.",
+        "tr": "Vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.",
+        "de": "Schichtkalender. Gib deinen Schichtrhythmus einmal ein und sieh jede Schicht, ihre Stunden und deine freien Tage auf Jahre im Voraus. (App auf Englisch und Türkisch.)"
       },
       "icon": "img/apps/onandoff.png",
-      "href": "https://aykutacarer.github.io/onandoff-site/",
+      "href": {
+        "en": "https://aykutacarer.github.io/onandoff-site/",
+        "tr": "https://aykutacarer.github.io/onandoff-site/tr/",
+        "de": "https://aykutacarer.github.io/onandoff-site/"
+      },
       "theme": null,
       "stores": {
         "appStore": {
@@ -44,6 +60,20 @@
       "icon": "img/apps/breastfeed-button.svg",
       "href": null,
       "theme": "breastfeed-button",
+      "themeColor": {
+        "light": "#FBF6F4",
+        "dark": "#1E1719"
+      },
+      "description": {
+        "en": "One tap for every feed. A calm baby log for iPhone: feeds, diapers, sleep and growth, with an optional reminder and a Home Screen widget. No account, no analytics.",
+        "tr": "Her beslenme için tek dokunuş. iPhone için sakin bir bebek günlüğü: beslenme, bez, uyku ve büyüme; isteğe bağlı hatırlatma ve ana ekran widget'ı. Hesap yok, analiz yok.",
+        "de": "Ein Tipp für jede Mahlzeit. Ein ruhiges Babytagebuch fürs iPhone: Mahlzeiten, Windeln, Schlaf und Wachstum, mit optionaler Erinnerung und Home-Bildschirm-Widget. Kein Konto, keine Analyse."
+      },
+      "privacyDescription": {
+        "en": "The privacy policy of Breastfeed Button: your records never reach us. Ads from Google on iPhone, no ads on Android.",
+        "tr": "Emzirme Butonu gizlilik politikası: kayıtların bize hiç ulaşmaz. iPhone’da Google reklamları var, Android’de reklam yok.",
+        "de": "Die Datenschutzerklärung von Stillknopf: Deine Einträge erreichen uns nie. Auf dem iPhone Werbung von Google, unter Android keine Werbung."
+      },
       "stores": {
         "appStore": {
           "status": "available",

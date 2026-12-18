@@ -1,9 +1,9 @@
-/* Apps site — one stylesheet.
-   Shell: neutral (off-white, graphite text, system UI font).
+/* Quiet Tap Studio — one stylesheet.
+   Shell: the studio's brand (cream, navy text, teal only as decoration), Figtree everywhere.
    Theme: each app page sets body.theme-<slug>, which overrides the same tokens with the app's brand.
-   No external requests: system fonts, plus self-hosted Figtree for the Breastfeed Button theme. */
+   No external requests: Figtree is self-hosted. */
 
-/* ---------- Fonts (fetched only on pages that use them) ---------- */
+/* ---------- Fonts ---------- */
 
 @font-face {
   font-family: "Figtree";
@@ -34,16 +34,24 @@
 :root {
   color-scheme: light dark;
 
-  /* Shell colour */
-  --bg: #F6F6F4;
+  /* Shell colour: Quiet Tap Studio. Brand: navy #1B2A44, teal #5FB3A3, cream #F2EBE1.
+     Teal is too light for text on cream: rings and marks only. */
+  --bg: #F7F3EC;
   --surface: #FFFFFF;
-  --text: #1D2127;
-  --muted: #59606A;
-  --line: #DCDFE3;
-  --line-strong: #80868F;
-  --link: #2F3A48;
-  --focus: #2F3A48;
-  --placeholder-bg: #E4E6E9;
+  --text: #1B2A44;
+  --muted: #5A6270;
+  --line: #E2DCD2;
+  --line-strong: #7F8691;
+  --link: #1B2A44;
+  --focus: #1B2A44;
+  --placeholder-bg: #ECE6DC;
+
+  /* Decorative rings, from dark to light teal */
+  --ring-1: #3F7F78;
+  --ring-2: #5FB3A3;
+  --ring-3: #8FCABD;
+  --ring-4: #BFE0D8;
+  --ring-core: #5FB3A3;
 
   /* App accents, used on the home page rows */
   --accent-onandoff: #2F3A48;
@@ -51,7 +59,7 @@
 
   /* Type */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font: var(--font-ui);
+  --font: "Figtree", var(--font-ui);
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
   --text-md: 1.0625rem;
@@ -86,15 +94,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131518;
-    --surface: #1C1F23;
-    --text: #ECEEF0;
-    --muted: #A2A9B2;
-    --line: #33383E;
-    --line-strong: #6E757E;
-    --link: #C9D3DE;
-    --focus: #C9D3DE;
-    --placeholder-bg: #2A2E33;
+    --bg: #121821;
+    --surface: #1B2433;
+    --text: #EEF1F5;
+    --muted: #A7B0BE;
+    --line: #2C3646;
+    --line-strong: #6B7686;
+    --link: #7CCBBB;
+    --focus: #7CCBBB;
+    --placeholder-bg: #243042;
+    --ring-1: #2F6B64;
+    --ring-2: #4E9A8C;
+    --ring-3: #6FB8A9;
+    --ring-4: #9FD3C7;
+    --ring-core: #5FB3A3;
     --accent-onandoff: #C9D3DE;
     --accent-breastfeed-button: #E58AAE;
   }
@@ -258,11 +271,19 @@ a:hover {
 .site-name {
   display: inline-flex;
   align-items: center;
+  gap: var(--s3);
   min-height: 2.75rem;
   color: var(--text);
-  font-family: var(--font-ui);
-  font-weight: 600;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+.site-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
 }
 
 .site-name:hover {
@@ -285,7 +306,6 @@ a:hover {
   min-width: 2.75rem;
   min-height: 2.75rem;
   color: var(--muted);
-  font-family: var(--font-ui);
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -312,12 +332,7 @@ a:hover {
   font-size: var(--text-sm);
 }
 
-.footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s3) var(--s6);
+.footer-inner {
   padding-top: var(--s6);
   padding-bottom: var(--s7);
 }
@@ -325,7 +340,7 @@ a:hover {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2) var(--s6);
+  gap: 0 var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -338,7 +353,22 @@ a:hover {
   color: var(--text);
 }
 
-.copyright {
+.footer-follow {
+  margin: 0 0 var(--s4);
+}
+
+.footer-follow-label {
+  margin-right: var(--s2);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.footer-follow .sep {
+  padding: 0 var(--s1);
+}
+
+.copyright,
+.run-by {
   margin: 0;
 }
 
@@ -351,136 +381,203 @@ a:hover {
 
 /* ---------- Home ---------- */
 
-.intro {
-  padding: var(--s8) 0 var(--s7);
+/* Hero: text first; the rings sit below it on narrow screens and to its right on wide ones. */
+.home-hero {
+  display: grid;
+  gap: var(--s6);
+  align-items: center;
+  padding: var(--s7) 0 var(--s6);
 }
 
-.intro h1 {
-  max-width: 15ch;
-  font-size: clamp(2.25rem, 1.35rem + 4vw, 4rem);
+.home-hero h1 {
+  max-width: 14ch;
+  margin-bottom: var(--s5);
+  font-size: clamp(2.5rem, 1.5rem + 4.5vw, 4.5rem);
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
 }
 
-@media (min-width: 48rem) {
-  .intro {
+.home-intro {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.home-rings {
+  display: block;
+  width: 11rem;
+  height: auto;
+}
+
+.ring {
+  stroke-width: 3;
+}
+
+.ring-1 { stroke: var(--ring-1); }
+.ring-2 { stroke: var(--ring-2); }
+.ring-3 { stroke: var(--ring-3); }
+.ring-4 { stroke: var(--ring-4); }
+.ring-core { fill: var(--ring-core); }
+
+@media (min-width: 52rem) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s8);
     padding: var(--s9) 0 var(--s8);
+  }
+
+  .home-rings {
+    width: 18rem;
   }
 }
 
-.app-list {
+.home-section {
+  margin-top: var(--s8);
+}
+
+.home-section > h2 {
+  margin-bottom: var(--s5);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* App cards */
+.app-cards {
   display: grid;
-  gap: var(--s6);
+  gap: var(--s5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 @media (min-width: 52rem) {
-  .app-list {
+  .app-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s7);
   }
 }
 
-/* One row per app: its brand colour as the top rule, the whole row clickable through its name. */
-.app-row {
+.app-card {
   --app-accent: var(--text);
-  position: relative;
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
-  padding-top: var(--s5);
-  border-top: 0.1875rem solid var(--app-accent);
+  display: flex;
+  flex-direction: column;
+  padding: var(--s5) var(--s5) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0.25rem solid var(--app-accent);
+  border-radius: var(--radius-md);
 }
 
-.app-row[data-app="onandoff"] {
+.app-card[data-app="onandoff"] {
   --app-accent: var(--accent-onandoff);
 }
 
-.app-row[data-app="breastfeed-button"] {
+.app-card[data-app="breastfeed-button"] {
   --app-accent: var(--accent-breastfeed-button);
+}
+
+.app-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
 }
 
 .app-icon {
   display: block;
+  flex: none;
   border-radius: var(--radius-icon);
   box-shadow: 0 0 0 1px var(--line);
 }
 
-.app-row-name {
-  margin-bottom: var(--s1);
+.app-card-name {
   font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.app-row-name a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.app-row-name a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.app-row:hover .app-row-name a {
-  text-decoration: underline;
-  text-decoration-thickness: 0.125rem;
-}
-
-.app-row-name a:focus-visible {
-  outline: none;
-}
-
-.app-row-name a:focus-visible::after {
-  outline: 0.1875rem solid var(--focus);
-  outline-offset: 0.375rem;
-  border-radius: var(--radius-sm);
-}
-
-.app-row-summary {
-  margin-bottom: var(--s3);
+.app-card-summary {
+  margin-bottom: var(--s2);
   color: var(--muted);
 }
 
-.app-row-where {
-  margin: var(--s3) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
+.app-card-more {
+  margin-bottom: var(--s2);
 }
 
-/* Platform chips: solid outline = available, dashed = coming soon. */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
+.app-card-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+/* Badges at the foot of the card, whatever the length of the text above. */
+.app-card .store-area {
+  margin-top: auto;
+}
+
+/* How we build */
+.build-list {
+  display: grid;
+  gap: var(--s5) var(--s6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.chip {
-  padding: 0.125rem 0.625rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1.6;
+@media (min-width: 48rem) {
+  .build-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.chip-soon {
-  border-style: dashed;
+.build-list li {
+  padding-top: var(--s4);
+  border-top: 0.1875rem solid var(--ring-2);
+}
+
+.build-list h3 {
+  margin-bottom: var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.build-list p {
+  margin: 0;
   color: var(--muted);
 }
 
-.chip-note {
-  font-weight: 400;
+/* Follow: the same profiles as in the footer, larger. */
+.social-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.social-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.social-list a:hover {
+  border-color: var(--text);
+  text-decoration: underline;
 }
 
 /* ---------- App page ---------- */

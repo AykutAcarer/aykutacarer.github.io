@@ -88,11 +88,10 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ASSET = /^img\/apps\/[a-z0-9-]+\.(png|svg)$/;
 const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 
-// Theme colour of the browser UI, per theme: [light, dark].
-const THEME_COLOR = {
-  shell: ['#F6F6F4', '#131518'],
-  'breastfeed-button': ['#FBF6F4', '#1E1719'],
-};
+// Theme colour of the browser UI on the studio's own pages: [light, dark]. An app with its own theme
+// brings its colours in site.config.json (themeColor).
+const SHELL_THEME_COLOR = ['#F7F3EC', '#121821'];
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 export function escapeHtml(value) {
   return String(value)
@@ -149,6 +148,23 @@ export function validateConfig(config) {
   if (typeof config.contactEmail !== 'string' || !PLAUSIBLE_EMAIL.test(config.contactEmail)) {
     problems.push('"contactEmail" is not a plausible address.');
   }
+  const site = safeUrl(config.siteUrl);
+  if (site === null || site.origin !== config.siteUrl) {
+    problems.push('"siteUrl" must be an https origin without a path or a trailing slash, like https://example.com.');
+  }
+  for (const lang of LANGS) {
+    if (typeof config.tagline?.[lang] !== 'string' || config.tagline[lang].trim() === '') {
+      problems.push(`"tagline.${lang}" is missing.`);
+    }
+  }
+  if (!Array.isArray(config.social) || config.social.length === 0) {
+    problems.push('"social" must be a non-empty list.');
+  } else {
+    config.social.forEach((link, index) => {
+      if (typeof link?.name !== 'string' || link.name.trim() === '') problems.push(`social[${index}].name is missing.`);
+      if (safeUrl(link?.url) === null) problems.push(`social[${index}].url must be an https link.`);
+    });
+  }
   if (!Array.isArray(config.apps) || config.apps.length === 0) {
     problems.push('"apps" must be a non-empty list.');
     return problems;
@@ -167,11 +183,23 @@ export function validateConfig(config) {
       }
     }
     if (!ASSET.test(app?.icon ?? '')) problems.push(`${at}.icon must be a path like img/apps/<slug>.svg.`);
-    if (app?.href !== null && safeUrl(app?.href) === null) {
-      problems.push(`${at}.href must be null (page on this site) or an https link.`);
+    if (app?.href === null) {
+      // Pages on this site: their meta descriptions come from the config.
+      for (const field of ['description', 'privacyDescription']) {
+        for (const lang of LANGS) {
+          if (typeof app?.[field]?.[lang] !== 'string' || app[field][lang].trim() === '') {
+            problems.push(`${at}.${field}.${lang} is missing (needed for an app with pages on this site).`);
+          }
+        }
+      }
+    } else if (!LANGS.every((lang) => safeUrl(app?.href?.[lang]) !== null)) {
+      problems.push(`${at}.href must be null (pages on this site) or an https link per language (${LANGS.join(', ')}).`);
     }
-    if (app?.theme !== null && !Object.hasOwn(THEME_COLOR, app?.theme)) {
-      problems.push(`${at}.theme must be null or one of: ${Object.keys(THEME_COLOR).join(', ')}.`);
+    if (app?.theme !== null) {
+      if (!SLUG.test(app?.theme ?? '')) problems.push(`${at}.theme must be null or a name like "${app?.slug}".`);
+      if (!HEX_COLOR.test(app?.themeColor?.light ?? '') || !HEX_COLOR.test(app?.themeColor?.dark ?? '')) {
+        problems.push(`${at}.themeColor needs "light" and "dark" colours like #FBF6F4 when the app has a theme.`);
+      }
     }
     for (const store of Object.keys(STORES)) {
       const entry = app?.stores?.[store];
@@ -209,9 +237,9 @@ const UI = {
     impressum: 'Impressum',
     websitePrivacy: 'Website privacy',
     contact: 'Contact',
-    platforms: 'Platforms',
-    soon: 'coming soon',
-    opensSite: (name) => `Opens the ${name} website`,
+    follow: 'Follow',
+    runBy: (owner) => `Quiet Tap Studio is run by ${owner}.`,
+    learnMore: 'Learn more',
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
     appleLegal: 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.',
@@ -226,9 +254,9 @@ const UI = {
     impressum: 'Künye (Impressum)',
     websitePrivacy: 'Web sitesi gizliliği',
     contact: 'İletişim',
-    platforms: 'Platformlar',
-    soon: 'yakında',
-    opensSite: (name) => `${name} web sitesini açar`,
+    follow: 'Takip et',
+    runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
+    learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
     badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
     appleLegal: 'Apple ve Apple logosu, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.’in hizmet markasıdır.',
@@ -243,9 +271,9 @@ const UI = {
     impressum: 'Impressum',
     websitePrivacy: 'Datenschutz der Website',
     contact: 'Kontakt',
-    platforms: 'Plattformen',
-    soon: 'bald verfügbar',
-    opensSite: (name) => `Öffnet die Website von ${name}`,
+    follow: 'Folgen',
+    runBy: (owner) => `Quiet Tap Studio wird von ${owner} betrieben.`,
+    learnMore: 'Mehr erfahren',
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
     appleLegal: 'Apple und das Apple Logo sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc.',
@@ -257,19 +285,18 @@ const UI = {
 
 /* ---------- Pages ---------- */
 
-const PAGES = [
+/** The studio's own pages, one per language. */
+const SHELL_PAGES = [
   {
-    key: 'home',
     route: '',
     template: (lang) => `home.${lang}.html`,
     meta: (config) => ({
-      en: { title: config.siteName, description: 'Small, calm apps for iPhone and Android. No accounts.' },
-      tr: { title: config.siteName, description: 'iPhone ve Android için küçük, sakin uygulamalar. Hesap yok.' },
-      de: { title: config.siteName, description: 'Kleine, ruhige Apps für iPhone und Android. Kein Konto.' },
+      en: { title: config.siteName, description: 'Quiet Tap Studio makes small, calm apps for everyday life: On & Off and Breastfeed Button.' },
+      tr: { title: config.siteName, description: 'Quiet Tap Studio gündelik hayat için küçük, sakin uygulamalar yapar: On & Off ve Emzirme Butonu.' },
+      de: { title: config.siteName, description: 'Quiet Tap Studio macht kleine, ruhige Apps für den Alltag: On & Off und Stillknopf.' },
     }),
   },
   {
-    key: 'website-privacy',
     route: 'privacy/',
     template: (lang) => `privacy.${lang}.html`,
     meta: (config) => ({
@@ -278,33 +305,34 @@ const PAGES = [
       de: { title: `Datenschutz der Website — ${config.siteName}`, description: 'Wie diese Website mit Daten umgeht: Hosting bei GitHub Pages, keine Cookies, keine Analyse, keine externen Inhalte.' },
     }),
   },
+];
+
+/**
+ * The pages of every app whose href is null, at /<slug>/…, from src/pages/<slug>/<kind>.<lang>.html.
+ * Adding such an app takes its entry in site.config.json and these twelve templates; an app with its
+ * own look also needs a .theme-<theme> block in styles.css.
+ */
+const APP_PAGES = [
   {
-    key: 'app',
-    app: 'breastfeed-button',
-    route: 'breastfeed-button/',
-    template: (lang) => `breastfeed-button/index.${lang}.html`,
+    kind: 'index',
+    route: '',
+    meta: (config, app) => Object.fromEntries(LANGS.map((lang) => [lang, {
+      title: `${app.name[lang]} — ${config.siteName}`,
+      description: app.description[lang],
+    }])),
+  },
+  {
+    kind: 'privacy',
+    route: 'privacy/',
     meta: (config, app) => ({
-      en: { title: `${app.name.en} — ${config.siteName}`, description: 'One tap for every feed. A calm baby log for iPhone: feeds, diapers, sleep and growth, with an optional reminder and a Home Screen widget. No account, no analytics.' },
-      tr: { title: `${app.name.tr} — ${config.siteName}`, description: 'Her beslenme için tek dokunuş. iPhone için sakin bir bebek günlüğü: beslenme, bez, uyku ve büyüme; isteğe bağlı hatırlatma ve ana ekran widget\'ı. Hesap yok, analiz yok.' },
-      de: { title: `${app.name.de} — ${config.siteName}`, description: 'Ein Tipp für jede Mahlzeit. Ein ruhiges Babytagebuch fürs iPhone: Mahlzeiten, Windeln, Schlaf und Wachstum, mit optionaler Erinnerung und Home-Bildschirm-Widget. Kein Konto, keine Analyse.' },
+      en: { title: `Privacy Policy — ${app.name.en}`, description: app.privacyDescription.en },
+      tr: { title: `Gizlilik Politikası — ${app.name.tr}`, description: app.privacyDescription.tr },
+      de: { title: `Datenschutzerklärung — ${app.name.de}`, description: app.privacyDescription.de },
     }),
   },
   {
-    key: 'app-privacy',
-    app: 'breastfeed-button',
-    route: 'breastfeed-button/privacy/',
-    template: (lang) => `breastfeed-button/privacy.${lang}.html`,
-    meta: (config, app) => ({
-      en: { title: `Privacy Policy — ${app.name.en}`, description: `The privacy policy of ${app.name.en}: your records never reach us. Ads from Google on iPhone, no ads on Android.` },
-      tr: { title: `Gizlilik Politikası — ${app.name.tr}`, description: `${app.name.tr} gizlilik politikası: kayıtların bize hiç ulaşmaz. iPhone’da Google reklamları var, Android’de reklam yok.` },
-      de: { title: `Datenschutzerklärung — ${app.name.de}`, description: `Die Datenschutzerklärung von ${app.name.de}: Deine Einträge erreichen uns nie. Auf dem iPhone Werbung von Google, unter Android keine Werbung.` },
-    }),
-  },
-  {
-    key: 'app-terms',
-    app: 'breastfeed-button',
-    route: 'breastfeed-button/terms/',
-    template: (lang) => `breastfeed-button/terms.${lang}.html`,
+    kind: 'terms',
+    route: 'terms/',
     meta: (config, app) => ({
       en: { title: `Terms of Use — ${app.name.en}`, description: `The terms of use of ${app.name.en}.` },
       tr: { title: `Kullanım Şartları — ${app.name.tr}`, description: `${app.name.tr} kullanım şartları.` },
@@ -312,10 +340,8 @@ const PAGES = [
     }),
   },
   {
-    key: 'app-support',
-    app: 'breastfeed-button',
-    route: 'breastfeed-button/support/',
-    template: (lang) => `breastfeed-button/support.${lang}.html`,
+    kind: 'support',
+    route: 'support/',
     meta: (config, app) => ({
       en: { title: `Support — ${app.name.en}`, description: `Contact and quick answers for ${app.name.en}.` },
       tr: { title: `Destek — ${app.name.tr}`, description: `${app.name.tr} için iletişim ve kısa cevaplar.` },
@@ -361,32 +387,32 @@ function languageSwitch(root, route, current, ui) {
   return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
 }
 
-/** Platform chips: solid for available, dashed with "coming soon" for soon, nothing for none. */
-function platformChips(app, ui) {
-  const chips = Object.entries(STORES)
-    .filter(([store]) => app.stores[store].status !== 'none')
-    .map(([store, platform]) =>
-      app.stores[store].status === 'available'
-        ? `<li class="chip">${platform}</li>`
-        : `<li class="chip chip-soon">${platform}<span class="chip-note">, ${ui.soon}</span></li>`,
-    );
-  return chips.length > 0 ? `<ul class="chips" aria-label="${ui.platforms}">${chips.join('')}</ul>` : '';
-}
+/** Where an app's "Learn more" leads in a language: its page here, or its own website. */
+export const appHref = (app, root, lang) =>
+  app.href === null ? `${root}${routeFor(lang, `${app.slug}/`)}` : app.href[lang];
 
-function appRow(app, root, lang, ui) {
-  const external = app.href !== null;
-  const href = external ? app.href : `${root}${routeFor(lang, `${app.slug}/`)}`;
+/** One card per app on the home page: icon, name, summary, "Learn more" and its store badges. */
+function appCard(app, root, lang, ui, allBadges) {
   const name = escapeHtml(app.name[lang]);
   return (
-    `<li class="app-row" data-app="${app.slug}">` +
-    `<img class="app-icon" src="${root}${app.icon}" width="72" height="72" alt="">` +
-    `<div class="app-row-text">` +
-    `<h3 class="app-row-name"><a href="${escapeHtml(href)}">${name}</a></h3>` +
-    `<p class="app-row-summary">${escapeHtml(app.summary[lang])}</p>` +
-    platformChips(app, ui) +
-    (external ? `<p class="app-row-where">${escapeHtml(ui.opensSite(app.name[lang]))}</p>` : '') +
-    `</div></li>`
+    `<li class="app-card" data-app="${app.slug}">` +
+    `<div class="app-card-head">` +
+    `<img class="app-icon" src="${root}${app.icon}" width="64" height="64" alt="">` +
+    `<h3 class="app-card-name">${name}</h3>` +
+    `</div>` +
+    `<p class="app-card-summary">${escapeHtml(app.summary[lang])}</p>` +
+    `<p class="app-card-more"><a href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(ui.learnMore)}` +
+    `<span class="sr-only">: ${name}</span></a></p>` +
+    storeArea(app, lang, root, ui, allBadges) +
+    `</li>`
   );
+}
+
+/** The studio's social profiles as links; rel="me" ties each profile to this site. */
+function socialLinks(config, separator) {
+  return config.social
+    .map(({ name, url }) => `<a href="${escapeHtml(url)}" rel="me noopener">${escapeHtml(name)}</a>`)
+    .join(separator);
 }
 
 /*
@@ -511,35 +537,83 @@ export function tableOfContents(html) {
     .join('\n');
 }
 
+const OG_LOCALE = { en: 'en_US', tr: 'tr_TR', de: 'de_DE' };
+const OG_IMAGE = { path: 'img/brand/og-image.png', width: 1200, height: 630, alt: 'Quiet Tap Studio: Small, calm apps.' };
+const PRELOAD_FONTS = ['fonts/figtree/Figtree_400Regular.ttf', 'fonts/figtree/Figtree_700Bold.ttf'];
+
+/** The absolute address of a route, from siteUrl: the one place a custom domain would change. */
+export const absoluteUrl = (config, route) => `${config.siteUrl}/${route}`;
+
+/** Favicons: the studio's on its own pages, the app's icon on an app's pages. */
+function icons(page, root) {
+  if (page.app) return `<link rel="icon" href="${root}${page.app.icon}">\n`;
+  return (
+    `<link rel="icon" href="${root}img/brand/favicon-32.png" sizes="32x32" type="image/png">\n` +
+    `<link rel="icon" href="${root}img/brand/qts-favicon.svg" type="image/svg+xml">\n` +
+    `<link rel="apple-touch-icon" href="${root}img/brand/apple-touch-icon.png">\n`
+  );
+}
+
+/**
+ * Canonical, language alternates, Open Graph and Twitter card. App pages carry no image, so a share
+ * of them never shows the studio's picture as if it were the app's. The 404 page has none of these.
+ */
+function shareMeta(page, config) {
+  if (page.notFound) return '';
+  const url = absoluteUrl(config, page.route);
+  const lines = [`<link rel="canonical" href="${url}">`];
+  if (page.switchRoute !== null) {
+    for (const lang of [...LANGS, 'x-default']) {
+      const target = routeFor(lang === 'x-default' ? 'en' : lang, page.switchRoute);
+      lines.push(`<link rel="alternate" hreflang="${lang}" href="${absoluteUrl(config, target)}">`);
+    }
+  }
+  lines.push(
+    '<meta property="og:type" content="website">',
+    `<meta property="og:site_name" content="${escapeHtml(config.siteName)}">`,
+    `<meta property="og:title" content="${escapeHtml(page.title)}">`,
+    `<meta property="og:description" content="${escapeHtml(page.description)}">`,
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:locale" content="${OG_LOCALE[page.lang]}">`,
+  );
+  if (!page.app) {
+    lines.push(
+      `<meta property="og:image" content="${absoluteUrl(config, OG_IMAGE.path)}">`,
+      `<meta property="og:image:width" content="${OG_IMAGE.width}">`,
+      `<meta property="og:image:height" content="${OG_IMAGE.height}">`,
+      `<meta property="og:image:alt" content="${escapeHtml(OG_IMAGE.alt)}">`,
+    );
+  }
+  lines.push('<meta name="twitter:card" content="summary_large_image">');
+  return lines.map((line) => `${line}\n`).join('');
+}
+
 function renderPage(page, config, identity, options) {
-  const root = rootFor(page.route);
+  const root = page.notFound ? '/' : rootFor(page.route);
   const ui = UI[page.uiLang];
   const content = readSrc(`pages/${page.template}`);
-  const [light, dark] = THEME_COLOR[page.theme];
+  const [light, dark] = page.app?.themeColor ? [page.app.themeColor.light, page.app.themeColor.dark] : SHELL_THEME_COLOR;
   const layout = readSrc('layout.html')
     .replace('{{header}}', () => readSrc('partials/header.html'))
     .replace('{{footer}}', () => readSrc('partials/footer.html'))
     .replace('{{content}}', () => content);
-  const alternates = page.switchRoute === null
-    ? ''
-    : [...LANGS, 'x-default']
-        .map((lang) => {
-          const target = routeFor(lang === 'x-default' ? 'en' : lang, page.switchRoute);
-          return `<link rel="alternate" hreflang="${lang}" href="${root}${target}">\n`;
-        })
-        .join('');
   const stores = page.app && content.includes('{{storeArea}}')
     ? storeArea(page.app, page.lang, root, ui, options.allBadges)
     : '';
+  const appList = content.includes('{{appList}}')
+    ? config.apps.map((app) => appCard(app, root, page.lang, ui, options.allBadges)).join('\n')
+    : '';
   // Each store's trademark notice goes with every page that shows its badge, Apple's first like
   // the badges (Apple's Marketing Guidelines, Legal Requirements: Credit Lines).
+  const badges = stores + appList;
   const notices = [
-    stores.includes('class="app-store-badge"') ? ui.appleLegal : null,
-    stores.includes('class="play-badge"') ? ui.playLegal : null,
+    badges.includes('class="app-store-badge"') ? ui.appleLegal : null,
+    badges.includes('class="play-badge"') ? ui.playLegal : null,
   ].filter((notice) => notice !== null);
   const storeLegal = notices.length > 0
     ? `<p class="wrap store-legal">${escapeHtml(notices.join(' '))}</p>`
     : '';
+  const shell = !page.app;
   return fill(layout, identity, {
     root,
     home: `${root}${routeFor(page.uiLang, '')}`,
@@ -547,13 +621,17 @@ function renderPage(page, config, identity, options) {
     uiLang: page.uiLang,
     title: escapeHtml(page.title),
     description: escapeHtml(page.description),
-    alternates,
     themeColor:
       `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${light}">\n` +
       `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${dark}">`,
-    favicon: `${root}${page.favicon}`,
-    bodyClass: page.theme === 'shell' ? 'shell' : `theme-${page.theme}`,
+    icons: icons(page, root),
+    preload: shell
+      ? PRELOAD_FONTS.map((font) => `<link rel="preload" href="${root}${font}" as="font" type="font/ttf" crossorigin>\n`).join('')
+      : '',
+    shareMeta: shareMeta(page, config),
+    bodyClass: page.app?.theme ? `theme-${page.app.theme}` : 'shell',
     siteName: escapeHtml(config.siteName),
+    tagline: escapeHtml(config.tagline[page.lang]),
     owner: escapeHtml(config.owner),
     contact: escapeHtml(config.contactEmail),
     year: String(options.year),
@@ -563,10 +641,17 @@ function renderPage(page, config, identity, options) {
     websitePrivacyLabel: ui.websitePrivacy,
     websitePrivacyHref: `${root}${routeFor(page.uiLang, 'privacy/')}`,
     contactLabel: ui.contact,
+    followLabel: escapeHtml(ui.follow),
+    socialInline: socialLinks(config, '<span class="sep" aria-hidden="true"> · </span>'),
+    socialList: `<ul class="social-list" role="list">${config.social
+      .map((_, index) => `<li>${socialLinks({ social: [config.social[index]] }, '')}</li>`)
+      .join('')}</ul>`,
+    runBy: escapeHtml(ui.runBy(config.owner)),
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
-    appList: config.apps.map((app) => appRow(app, root, page.lang, ui)).join('\n'),
+    appList,
+    rings: content.includes('{{rings}}') ? readSrc('partials/rings.html').trim() : '',
     storeArea: stores,
     storeLegal,
     appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
@@ -578,22 +663,23 @@ function renderPage(page, config, identity, options) {
 /** Every page of the site, with its language, route, template and meta. */
 export function sitePages(config) {
   const pages = [];
-  for (const kind of PAGES) {
-    const app = kind.app ? config.apps.find((entry) => entry.slug === kind.app) : undefined;
-    if (kind.app && app === undefined) throw new Error(`site.config.json has no app "${kind.app}".`);
-    const meta = kind.meta(config, app);
+  const add = (template, route, app, meta) => {
     for (const lang of LANGS) {
       pages.push({
-        template: kind.template(lang),
-        route: routeFor(lang, kind.route),
-        switchRoute: kind.route,
+        template: template(lang),
+        route: routeFor(lang, route),
+        switchRoute: route,
         lang,
         uiLang: lang,
-        theme: app?.theme ?? 'shell',
-        favicon: app?.icon ?? 'img/favicon.svg',
         app,
         ...meta[lang],
       });
+    }
+  };
+  for (const kind of SHELL_PAGES) add(kind.template, kind.route, undefined, kind.meta(config));
+  for (const app of config.apps.filter((entry) => entry.href === null)) {
+    for (const kind of APP_PAGES) {
+      add((lang) => `${app.slug}/${kind.kind}.${lang}.html`, `${app.slug}/${kind.route}`, app, kind.meta(config, app));
     }
   }
   // German, with an English part; header and footer stay English, as on the On & Off site.
@@ -603,12 +689,45 @@ export function sitePages(config) {
     switchRoute: null,
     lang: 'de',
     uiLang: 'en',
-    theme: 'shell',
-    favicon: 'img/favicon.svg',
     title: `Impressum — ${config.siteName}`,
     description: 'Impressum und Legal Notice, Angaben gemäß § 5 DDG.',
   });
   return pages;
+}
+
+/** The 404 page: served for any missing path, so its links start at the domain root. */
+const notFoundPage = (config) => ({
+  template: '404.html',
+  route: '',
+  switchRoute: null,
+  notFound: true,
+  lang: 'en',
+  uiLang: 'en',
+  title: `Page not found — ${config.siteName}`,
+  description: 'This address doesn’t lead to a page.',
+});
+
+/** robots.txt: everything may be crawled; points to the sitemap. */
+export const robotsTxt = (config) => `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl(config, 'sitemap.xml')}\n`;
+
+/** sitemap.xml: every page with its language versions (hreflang), from siteUrl. */
+export function sitemapXml(config) {
+  const entries = sitePages(config).map((page) => {
+    const alternates = page.switchRoute === null
+      ? ''
+      : [...LANGS, 'x-default']
+          .map((lang) => {
+            const target = routeFor(lang === 'x-default' ? 'en' : lang, page.switchRoute);
+            return `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeHtml(absoluteUrl(config, target))}"/>`;
+          })
+          .join('');
+    return `  <url>\n    <loc>${escapeHtml(absoluteUrl(config, page.route))}</loc>${alternates}\n  </url>`;
+  });
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    `${entries.join('\n')}\n</urlset>\n`
+  );
 }
 
 /**
@@ -628,13 +747,15 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
   for (const page of sitePages(config)) {
     files.set(`${page.route}index.html`, renderPage(page, config, identity, { allBadges, year }));
   }
-  files.set('404.html', fill(readSrc('pages/404.html'), {}, { siteName: escapeHtml(config.siteName) }));
+  files.set('404.html', renderPage(notFoundPage(config), config, {}, { allBadges, year }));
 
   const leftovers = [...files].filter(([, html]) => /\{\{|\}\}/.test(html)).map(([path]) => path);
   if (leftovers.length > 0) throw new Error(`Unfilled placeholders in: ${leftovers.join(', ')}`);
 
   files.set('styles.css', readSrc('styles.css'));
   files.set('.nojekyll', '');
+  files.set('robots.txt', robotsTxt(config));
+  files.set('sitemap.xml', sitemapXml(config));
   const appAds = appAdsFile();
   if (appAds !== null) files.set('app-ads.txt', appAds);
   for (const folder of ['img', 'fonts']) {
@@ -663,6 +784,7 @@ const TYPES = {
   '.png': 'image/png',
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 /** A local server for a built folder: "/x/" serves x/index.html, anything missing 404.html. */
