@@ -1,6 +1,7 @@
 // Quiet Tap Studio: brand header and footer, home page, share meta, robots and sitemap, the URLs
 // that must never break, and the contrast of the shell colours.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -88,30 +89,93 @@ describe('header and footer', () => {
     }
   });
 
-  it('puts the four profiles, the copyright and the run-by line in every footer, in this order', () => {
-    const labels = { en: 'Follow', tr: 'Takip et', de: 'Folgen' };
-    const runBy = {
-      en: `Quiet Tap Studio is run by ${config.owner}.`,
-      tr: `Quiet Tap Studio, ${config.owner} tarafından yürütülür.`,
-      de: `Quiet Tap Studio wird von ${config.owner} betrieben.`,
-    };
-    const sep = '<span class="sep" aria-hidden="true"> · </span>';
+  const FOOTER = {
+    en: { apps: 'Apps', studio: 'Studio', follow: 'Follow', contact: 'Contact', impressum: 'Impressum', privacy: 'Website privacy', runBy: `Quiet Tap Studio is run by ${config.owner}.` },
+    tr: { apps: 'Uygulamalar', studio: 'Stüdyo', follow: 'Takip et', contact: 'İletişim', impressum: 'Künye \\(Impressum\\)', privacy: 'Web sitesi gizliliği', runBy: `Quiet Tap Studio, ${config.owner} tarafından yürütülür.` },
+    de: { apps: 'Apps', studio: 'Studio', follow: 'Folgen', contact: 'Kontakt', impressum: 'Impressum', privacy: 'Datenschutz der Website', runBy: `Quiet Tap Studio wird von ${config.owner} betrieben.` },
+  };
+  const ONANDOFF_SITE = { en: 'https://aykutacarer.github.io/onandoff-site/', tr: 'https://aykutacarer.github.io/onandoff-site/tr/', de: 'https://aykutacarer.github.io/onandoff-site/' };
+  const BREASTFEED_NAME = { en: 'Breastfeed Button', tr: 'Emzirme Butonu', de: 'Stillknopf' };
+  const footerOf = (source) => source.split('<footer')[1].split('</footer>')[0];
+  const column = (footer, name) => footer.split(`class="footer-col footer-${name}"`)[1]?.split(/<\/(nav|div)>/)[0];
+
+  it('has four column groups in every footer: brand, apps, studio and follow, with the links of the language', () => {
     for (const [path, source] of pages) {
       const lang = uiLangOf(path, source);
-      const footer = source.split('<footer')[1];
-      const follow = `<p class="footer-follow"><span class="footer-follow-label">${labels[lang]}</span> ${SOCIAL.map(socialLink).join(sep)}</p>`;
-      const order = [
-        footer.indexOf('impressum/"'),
-        footer.indexOf('privacy/"'),
-        footer.indexOf('mailto:'),
-        footer.indexOf(follow),
-        footer.indexOf(`<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>`),
-        footer.indexOf(`<p class="run-by">${runBy[lang].replaceAll("'", '&#39;')}</p>`),
-      ];
+      const t = FOOTER[lang];
+      const footer = footerOf(source);
+      const order = ['brand', 'apps', 'studio', 'follow'].map((name) => footer.indexOf(`class="footer-col footer-${name}"`));
       assert.ok(order.every((index) => index >= 0), `${path}: ${order}`);
       assert.deepEqual([...order].sort((a, b) => a - b), order, path);
-      const notice = footer.indexOf('class="wrap store-legal"');
-      if (notice >= 0) assert.ok(notice > order.at(-1), path);
+
+      // Brand: mark, name, the tagline (small) and the run-by line; no heading.
+      const brand = column(footer, 'brand');
+      assert.match(brand, /<img class="footer-mark" src="[^"]*img\/brand\/qts-mark\.svg" width="32" height="32" loading="lazy" decoding="async" alt="">Quiet Tap Studio<\/a>/, path);
+      assert.ok(brand.includes(`<p class="footer-tagline">${config.tagline[lang]}</p>`), path);
+      assert.ok(brand.includes(`<p class="run-by">${t.runBy.replaceAll("'", '&#39;')}</p>`), path);
+      assert.doesNotMatch(brand, /<h2/, path);
+
+      // Apps: each app to its page in the language, by its name in the language.
+      const apps = column(footer, 'apps');
+      assert.ok(apps.startsWith(` aria-label="${t.apps}">\n<h2>${t.apps}</h2>`), path);
+      const appLinks = [...apps.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, name]) => [href, name]);
+      assert.equal(appLinks.length, 2, path);
+      assert.deepEqual(appLinks[0], [ONANDOFF_SITE[lang], 'On &amp; Off'], path);
+      assert.equal(appLinks[1][1], BREASTFEED_NAME[lang], path);
+      assert.ok(appLinks[1][0].endsWith(lang === 'en' ? 'breastfeed-button/' : `${lang}/breastfeed-button/`), `${path} → ${appLinks[1][0]}`);
+      if (lang === 'en') assert.ok(!/(^|\/)(tr|de)\//.test(appLinks[1][0]), path);
+
+      // Studio: contact, Impressum, website privacy of the language.
+      const studio = column(footer, 'studio');
+      assert.ok(studio.startsWith(` aria-label="${t.studio}">\n<h2>${t.studio}</h2>`), path);
+      const studioOrder = [
+        studio.indexOf(`<span class="footer-contact-label">${t.contact}</span> <a href="mailto:${config.contactEmail}">${config.contactEmail}</a>`),
+        studio.search(new RegExp(`<a href="[^"]*impressum/">${t.impressum}</a>`)),
+        studio.search(new RegExp(`<a href="[^"]*${lang === 'en' ? '' : `${lang}/`}privacy/">${t.privacy}</a>`)),
+      ];
+      assert.ok(studioOrder.every((index) => index >= 0), `${path}: ${studioOrder}`);
+      assert.deepEqual([...studioOrder].sort((a, b) => a - b), studioOrder, path);
+
+      // Follow: the four profiles, exact URLs, rel="me noopener".
+      const follow = column(footer, 'follow');
+      assert.ok(follow.startsWith(` aria-label="${t.follow}">\n<h2>${t.follow}</h2>`), path);
+      assert.ok(follow.includes(SOCIAL.map((link) => `<li>${socialLink(link)}</li>`).join('\n')), path);
+    }
+  });
+
+  it('ends every footer with a bottom bar: the © line and the language links, then the store notices', () => {
+    for (const [path, source] of pages) {
+      const lang = source.match(/<html lang="(\w+)">/)[1];
+      const footer = footerOf(source);
+      const bar = footer.split('<div class="footer-bar">')[1]?.split('</div>')[0];
+      assert.ok(bar, path);
+      assert.ok(bar.startsWith(`\n<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>`), path);
+      const hasSwitch = source.includes('<nav class="lang-switch"');
+      assert.equal(hasSwitch, !['impressum/index.html', '404.html'].includes(path), path);
+      if (hasSwitch) {
+        // The same three links as in the header, as a list (the header keeps the one "Language" landmark).
+        const list = bar.match(/<ul class="footer-langs" aria-label="(Language|Dil|Sprache)">([\s\S]*?)<\/ul>/);
+        assert.ok(list, path);
+        assert.deepEqual([...list[2].matchAll(/ lang="(\w+)"/g)].map(([, code]) => code), LANGS, path);
+        assert.ok(list[2].includes(`lang="${lang}" aria-current="page"`), path);
+        assert.equal(source.match(/<nav class="lang-switch"/g).length, 1, path);
+      } else {
+        assert.doesNotMatch(bar, /footer-langs/, path);
+      }
+      const notice = footer.indexOf('<p class="store-legal">');
+      if (notice >= 0) assert.ok(notice > footer.indexOf('<div class="footer-bar">'), path);
+    }
+  });
+
+  it('keeps the content of the Breastfeed Button pages byte-identical: only the header and footer changed', () => {
+    const hashes = JSON.parse(readFileSync(join(ROOT, 'test', 'breastfeed-content.sha256.json'), 'utf8'));
+    const appPages = pages.filter(([path]) => /(^|\/)breastfeed-button\//.test(path)).map(([path]) => path).sort();
+    assert.deepEqual(appPages, Object.keys(hashes).sort());
+    for (const path of appPages) {
+      const source = html(path);
+      // Line endings normalised: a checkout with core.autocrlf turns the templates into CRLF.
+      const body = source.slice(source.indexOf('</header>') + '</header>'.length, source.indexOf('<footer')).replaceAll('\r\n', '\n');
+      assert.equal(createHash('sha256').update(body).digest('hex'), hashes[path], path);
     }
   });
 
@@ -141,6 +205,8 @@ describe('header and footer', () => {
 });
 
 describe('home page', () => {
+  const BREASTFEED = { en: 'Breastfeed Button', tr: 'Emzirme Butonu', de: 'Stillknopf' };
+  const SCREENS_LABEL = { en: (name) => `${name} screens`, tr: (name) => `${name} ekranları`, de: (name) => `Bildschirme von ${name}` };
   const TEXTS = {
     en: {
       intro: 'Quiet Tap Studio makes focused apps for everyday life. Each one does one job well and stays out of your way.',
@@ -197,15 +263,65 @@ describe('home page', () => {
       assert.ok(source.includes(`<meta name="description" content="${t.description}">`));
     });
 
-    it(`(${lang}) shows one card per app, in config order, with "Learn more" in the language`, () => {
+    it(`(${lang}) shows one stage per app, in config order, with a "Learn more" button in the language`, () => {
       const source = html(homePath(lang));
-      const cards = [...source.matchAll(/<li class="app-card" data-app="([^"]+)">([\s\S]*?)<\/li>/g)];
-      assert.deepEqual(cards.map(([, slug]) => slug), ['onandoff', 'breastfeed-button']);
-      const [onandoff, breastfeed] = cards.map(([, , body]) => body);
-      assert.ok(onandoff.includes(`<p class="app-card-summary">${TEXTS[lang].onandoff}</p>`));
-      assert.ok(onandoff.includes('<img class="app-icon" src="') && onandoff.includes('img/apps/onandoff.png"'));
+      const stages = [...source.matchAll(/<article class="app-stage" data-app="([^"]+)" aria-labelledby="app-\1">([\s\S]*?)<\/article>/g)];
+      assert.deepEqual(stages.map(([, slug]) => slug), ['onandoff', 'breastfeed-button']);
+      const [onandoff, breastfeed] = stages.map(([, , body]) => body);
+      assert.ok(onandoff.includes(`<p class="stage-summary">${TEXTS[lang].onandoff}</p>`));
+      assert.match(onandoff, /<img class="app-icon" src="[^"]*img\/apps\/onandoff\.png" width="96" height="96" loading="lazy" decoding="async" alt="">/);
       const internal = lang === 'en' ? './breastfeed-button/' : `../${lang}/breastfeed-button/`;
-      assert.ok(breastfeed.includes(`<a href="${internal}">${TEXTS[lang].more}<span class="sr-only">: `), internal);
+      assert.ok(breastfeed.includes(`<p class="stage-more"><a class="button" href="${internal}">${TEXTS[lang].more}<span class="sr-only">: `), internal);
+      // Three screens each, in a list named after the app.
+      for (const [body, name] of [[onandoff, 'On &amp; Off'], [breastfeed, BREASTFEED[lang]]]) {
+        assert.ok(body.includes(`<ul class="stage-shots" role="list" aria-label="${SCREENS_LABEL[lang](name)}">`), name);
+        assert.equal(body.split('class="stage-shots"')[1].match(/<img /g).length, 3, name);
+      }
+    });
+
+    it(`(${lang}) shows the On & Off v1.1 screens (${lang === 'tr' ? 'Turkish' : 'English, the app has no German'}) and the Breastfeed Button screens of the language`, () => {
+      const source = html(homePath(lang));
+      const srcs = [...source.matchAll(/<img[^>]* src="([^"]*img\/(onandoff|breastfeed-button)\/[^"]*)"/g)].map(([, src]) => src.replace(/^.*?img\//, 'img/'));
+      const onandoff = lang === 'tr' ? 'tr' : 'en';
+      assert.deepEqual(srcs, [
+        `img/onandoff/${onandoff}/01-month.png`, `img/breastfeed-button/${lang}/01-home.png`,
+        ...['01-month', '02-hours', '05-templates'].map((name) => `img/onandoff/${onandoff}/${name}.png`),
+        ...['01-home', '03-sleep', '06-widget'].map((name) => `img/breastfeed-button/${lang}/${name}.png`),
+      ]);
+      for (const src of new Set(srcs)) assert.ok(site.has(src), src);
+    });
+
+    it(`(${lang}) gives every image width, height and alt, loads all below the hero lazily, and only the hero eagerly`, () => {
+      const source = html(homePath(lang));
+      const heroEnd = source.indexOf('</section>', source.indexOf('class="home-hero"'));
+      const images = [...source.matchAll(/<img\b([^>]*)>/g)];
+      assert.ok(images.length >= 14);
+      for (const [tag, attributes] of images) {
+        assert.match(attributes, / width="\d+(\.\d+)?"/, tag);
+        assert.match(attributes, / height="\d+(\.\d+)?"/, tag);
+        assert.match(attributes, / alt="[^"]*"/, tag);
+      }
+      const below = images.filter(({ index }) => index > heroEnd);
+      for (const [tag] of below) assert.match(tag, / loading="lazy" decoding="async"/, tag);
+      const hero = images.filter(({ index }) => index < heroEnd && source.lastIndexOf('class="home-hero"', index) >= 0);
+      assert.equal(hero.length, 2);
+      for (const [tag] of hero) {
+        assert.doesNotMatch(tag, /loading="lazy"/, tag);
+        assert.match(tag, / decoding="async" alt=""/, tag);
+      }
+      // The hero screens repeat stage screens, so they are hidden from screen readers there; the
+      // stage screens carry the descriptions.
+      assert.match(source, /<div class="home-screens" aria-hidden="true">/);
+      const stageAlts = [...source.matchAll(/<ul class="stage-shots"[\s\S]*?<\/ul>/g)].flatMap(([list]) => [...list.matchAll(/ alt="([^"]*)"/g)].map(([, alt]) => alt));
+      assert.equal(stageAlts.length, 6);
+      assert.ok(stageAlts.every((alt) => alt.length > 20), stageAlts.join(' | '));
+      // Each screen's PNG has the size the tag gives (icons are drawn smaller than their file).
+      for (const [tag, attributes] of images) {
+        const src = attributes.match(/ src="[^"]*?(img\/(onandoff|breastfeed-button)\/[^"]+\.png)"/)?.[1];
+        if (!src) continue;
+        const png = site.get(src);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [Number(attributes.match(/ width="(\d+)"/)[1]), Number(attributes.match(/ height="(\d+)"/)[1])], tag);
+      }
     });
 
     it(`(${lang}) has a "Follow" section with the four profiles, larger than in the footer`, () => {
@@ -310,16 +426,37 @@ describe('shell colours', () => {
   const light = tokens(css, ':root {');
   const dark = tokens(css, '@media (prefers-color-scheme: dark) {\n  :root {');
 
-  it('are the agreed brand values', () => {
+  it('are the agreed brand values of design B', () => {
     assert.deepEqual(
       ['bg', 'surface', 'text', 'muted', 'line', 'link', 'focus'].map((name) => light[name]),
-      ['#F7F3EC', '#FFFFFF', '#1B2A44', '#5A6270', '#E2DCD2', '#1B2A44', '#1B2A44'],
+      ['#FBF8F3', '#FFFFFF', '#1B2A44', '#4E586A', '#E4DDD2', '#1B2A44', '#1B2A44'],
     );
     assert.deepEqual(
       ['bg', 'surface', 'text', 'muted', 'line', 'link', 'focus'].map((name) => dark[name]),
-      ['#121821', '#1B2433', '#EEF1F5', '#A7B0BE', '#2C3646', '#7CCBBB', '#7CCBBB'],
+      ['#101A29', '#172334', '#EEF1F5', '#AEB8C6', '#26344A', '#EEF1F5', '#EEF1F5'],
     );
+    assert.equal(light.band, '#1B2A44');
   });
+
+  for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+    it(`keep the footer and the navy band at WCAG AA in ${scheme} mode (text, links, headings 4.5:1; focus 3:1)`, () => {
+      const failures = [];
+      for (const [foreground, minimum] of [['band-text', 4.5], ['band-muted', 4.5], ['band-accent', 4.5]]) {
+        const ratio = contrast(colours[foreground], colours.band);
+        if (ratio < minimum) failures.push(`${foreground} on band: ${ratio.toFixed(2)}`);
+      }
+      // Text on the app stages, the "Learn more" button and the social tiles.
+      for (const [foreground, background] of [['text', 'tint-onandoff'], ['text', 'tint-breastfeed-button'], ['button-text', 'button']]) {
+        const ratio = contrast(colours[foreground], colours[background]);
+        if (ratio < 4.5) failures.push(`${foreground} on ${background}: ${ratio.toFixed(2)}`);
+      }
+      assert.deepEqual(failures, []);
+      assert.match(css, /\.site-footer \{[^}]*background: var\(--band\);[^}]*color: var\(--band-muted\);/);
+      assert.match(css, /\.site-footer a \{[^}]*color: var\(--band-text\);/);
+      assert.match(css, /\.footer-col h2 \{[^}]*color: var\(--band-accent\);/);
+      assert.match(css, /\.site-footer :focus-visible \{\s*outline-color: var\(--band-text\);/);
+    });
+  }
 
   for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
     it(`meet WCAG AA in ${scheme} mode: text 4.5:1 (so also large text 3:1), focus ring 3:1`, () => {

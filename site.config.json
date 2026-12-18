@@ -34,6 +34,40 @@
         "de": "https://aykutacarer.github.io/onandoff-site/"
       },
       "theme": null,
+      "screens": {
+        "folder": {
+          "en": "img/onandoff/en",
+          "tr": "img/onandoff/tr",
+          "de": "img/onandoff/en"
+        },
+        "hero": "01-month",
+        "stage": [
+          {
+            "file": "01-month",
+            "alt": {
+              "en": "Month view of December 2026: early, late and overnight shifts and days off, today’s shift at the top and 176 hours this month.",
+              "tr": "Aralık 2026 ay görünümü: sabah, akşam ve gece vardiyaları ile izin günleri; üstte bugünün vardiyası, bu ay 176 saat.",
+              "de": "Monatsansicht Dezember 2026: Früh-, Spät- und Nachtschichten und freie Tage, oben die heutige Schicht, 176 Stunden in diesem Monat."
+            }
+          },
+          {
+            "file": "02-hours",
+            "alt": {
+              "en": "Hours in December: 176 hours in 22 shifts, by shift type and by week.",
+              "tr": "Aralık ayındaki saatler: 22 vardiyada 176 saat, vardiya türüne ve haftaya göre.",
+              "de": "Stunden im Dezember: 176 Stunden in 22 Schichten, nach Schichtart und nach Woche."
+            }
+          },
+          {
+            "file": "05-templates",
+            "alt": {
+              "en": "Choosing a rotation: ready-made patterns such as 24/48, 24/72, 12/24 – 12/48 and 2-2-3.",
+              "tr": "Döngü seçimi: 24/48, 24/72, 12/24 – 12/48 ve 2-2-3 gibi hazır düzenler.",
+              "de": "Rhythmus wählen: fertige Muster wie 24/48, 24/72, 12/24 – 12/48 und 2-2-3."
+            }
+          }
+        ]
+      },
       "stores": {
         "appStore": {
           "status": "available",
@@ -73,6 +107,40 @@
         "en": "The privacy policy of Breastfeed Button: your records never reach us. Ads from Google on iPhone, no ads on Android.",
         "tr": "Emzirme Butonu gizlilik politikası: kayıtların bize hiç ulaşmaz. iPhone’da Google reklamları var, Android’de reklam yok.",
         "de": "Die Datenschutzerklärung von Stillknopf: Deine Einträge erreichen uns nie. Auf dem iPhone Werbung von Google, unter Android keine Werbung."
+      },
+      "screens": {
+        "folder": {
+          "en": "img/breastfeed-button/en",
+          "tr": "img/breastfeed-button/tr",
+          "de": "img/breastfeed-button/de"
+        },
+        "hero": "01-home",
+        "stage": [
+          {
+            "file": "01-home",
+            "alt": {
+              "en": "Home screen: Breast milk and Formula buttons, the last and next feed, and the details card.",
+              "tr": "Ana ekran: Anne sütü ve Mama düğmeleri, son ve sıradaki beslenme, ayrıntı kartı.",
+              "de": "Startbildschirm: Muttermilch- und Pre-Nahrung-Knopf, letzte und nächste Mahlzeit, Detailkarte."
+            }
+          },
+          {
+            "file": "03-sleep",
+            "alt": {
+              "en": "Sleep: the last 7 days as a chart.",
+              "tr": "Uyku: son 7 gün grafikte.",
+              "de": "Schlaf: die letzten 7 Tage als Diagramm."
+            }
+          },
+          {
+            "file": "06-widget",
+            "alt": {
+              "en": "Home Screen widgets showing the last and next feed.",
+              "tr": "Son ve sıradaki beslenmeyi gösteren ana ekran widget’ları.",
+              "de": "Home-Bildschirm-Widgets mit letzter und nächster Mahlzeit."
+            }
+          }
+        ]
       },
       "stores": {
         "appStore": {

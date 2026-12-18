@@ -34,66 +34,123 @@
 <body class="shell">
 <a class="skip-link" href="#main" lang="en">Skip to content</a>
 <header class="site-header" lang="en">
-<div class="wrap header-row">
+<div class="frame header-row">
 <a class="site-name" href="./"><img class="site-mark" src="./img/brand/qts-mark.svg" width="32" height="32" alt="">Quiet Tap Studio</a>
 <nav class="lang-switch" aria-label="Language"><ul><li><a href="./" lang="en" aria-current="page">EN<span class="sr-only"> (English)</span></a></li><li><a href="./tr/" lang="tr" hreflang="tr">TR<span class="sr-only"> (Türkçe)</span></a></li><li><a href="./de/" lang="de" hreflang="de">DE<span class="sr-only"> (Deutsch)</span></a></li></ul></nav>
 </div>
 </header>
 
 <main id="main">
-<div class="wrap">
 <section class="home-hero" aria-labelledby="home-title">
+<div class="frame home-hero-inner">
 <div class="home-hero-text">
 <h1 id="home-title">Small, calm apps.</h1>
 <p class="home-intro">Quiet Tap Studio makes focused apps for everyday life. Each one does one job well and stays out of your way.</p>
 </div>
-<svg class="home-rings" viewBox="0 0 320 320" width="320" height="320" aria-hidden="true" focusable="false">
-<circle class="ring ring-1" cx="160" cy="160" r="154" fill="none" stroke-width="3"/>
-<circle class="ring ring-2" cx="160" cy="160" r="122" fill="none" stroke-width="3"/>
-<circle class="ring ring-3" cx="160" cy="160" r="90" fill="none" stroke-width="3"/>
-<circle class="ring ring-4" cx="160" cy="160" r="58" fill="none" stroke-width="3"/>
-<circle class="ring-core" cx="160" cy="160" r="26"/>
+<div class="home-screens" aria-hidden="true">
+<svg class="home-rings" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+<circle r="96"/>
+<circle r="74"/>
+<circle r="52"/>
 </svg>
+<img class="home-screen home-screen-back" src="./img/onandoff/en/01-month.png" width="540" height="1102" decoding="async" alt="">
+<img class="home-screen home-screen-front" src="./img/breastfeed-button/en/01-home.png" width="540" height="1171" decoding="async" alt="">
+</div>
+</div>
 </section>
 
 <section class="home-section home-apps" aria-labelledby="apps-heading">
+<div class="frame">
 <h2 id="apps-heading">Our apps</h2>
-<ul class="app-cards" role="list">
-<li class="app-card" data-app="onandoff"><div class="app-card-head"><img class="app-icon" src="./img/apps/onandoff.png" width="64" height="64" alt=""><h3 class="app-card-name">On &amp; Off</h3></div><p class="app-card-summary">Shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.</p><p class="app-card-more"><a href="https://aykutacarer.github.io/onandoff-site/">Learn more<span class="sr-only">: On &amp; Off</span></a></p><div class="store-area"><div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="https://apps.apple.com/app/id6829474719"><img src="./img/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store"></a><a class="play-badge" style="padding:1px 1px;margin-left:-16px" href="https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&amp;hl=en"><img src="./img/badges/google-play-en.png" width="231" height="89" alt="Get it on Google Play"></a></div></div></li>
-<li class="app-card" data-app="breastfeed-button"><div class="app-card-head"><img class="app-icon" src="./img/apps/breastfeed-button.svg" width="64" height="64" alt=""><h3 class="app-card-name">Breastfeed Button</h3></div><p class="app-card-summary">One tap for every feed. No account; your records never reach us.</p><p class="app-card-more"><a href="./breastfeed-button/">Learn more<span class="sr-only">: Breastfeed Button</span></a></p><div class="store-area"><div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="https://apps.apple.com/app/id6841872195"><img src="./img/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store"></a></div></div></li>
+<article class="app-stage" data-app="onandoff" aria-labelledby="app-onandoff">
+<div class="stage-text">
+<img class="app-icon" src="./img/apps/onandoff.png" width="96" height="96" loading="lazy" decoding="async" alt="">
+<h3 id="app-onandoff">On &amp; Off</h3>
+<p class="stage-summary">Shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.</p>
+<p class="stage-more"><a class="button" href="https://aykutacarer.github.io/onandoff-site/">Learn more<span class="sr-only">: On &amp; Off</span></a></p>
+<div class="store-area"><div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="https://apps.apple.com/app/id6829474719"><img src="./img/badges/app-store-en.svg" width="144" height="48" loading="lazy" decoding="async" alt="Download on the App Store"></a><a class="play-badge" style="padding:1px 1px;margin-left:-16px" href="https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&amp;hl=en"><img src="./img/badges/google-play-en.png" width="231" height="89" loading="lazy" decoding="async" alt="Get it on Google Play"></a></div></div>
+</div>
+<ul class="stage-shots" role="list" aria-label="On &amp; Off screens">
+<li><img src="./img/onandoff/en/01-month.png" width="540" height="1102" loading="lazy" decoding="async" alt="Month view of December 2026: early, late and overnight shifts and days off, today’s shift at the top and 176 hours this month."></li>
+<li><img src="./img/onandoff/en/02-hours.png" width="540" height="1102" loading="lazy" decoding="async" alt="Hours in December: 176 hours in 22 shifts, by shift type and by week."></li>
+<li><img src="./img/onandoff/en/05-templates.png" width="540" height="1102" loading="lazy" decoding="async" alt="Choosing a rotation: ready-made patterns such as 24/48, 24/72, 12/24 – 12/48 and 2-2-3."></li>
 </ul>
+</article>
+<article class="app-stage" data-app="breastfeed-button" aria-labelledby="app-breastfeed-button">
+<div class="stage-text">
+<img class="app-icon" src="./img/apps/breastfeed-button.svg" width="96" height="96" loading="lazy" decoding="async" alt="">
+<h3 id="app-breastfeed-button">Breastfeed Button</h3>
+<p class="stage-summary">One tap for every feed. No account; your records never reach us.</p>
+<p class="stage-more"><a class="button" href="./breastfeed-button/">Learn more<span class="sr-only">: Breastfeed Button</span></a></p>
+<div class="store-area"><div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="https://apps.apple.com/app/id6841872195"><img src="./img/badges/app-store-en.svg" width="144" height="48" loading="lazy" decoding="async" alt="Download on the App Store"></a></div></div>
+</div>
+<ul class="stage-shots" role="list" aria-label="Breastfeed Button screens">
+<li><img src="./img/breastfeed-button/en/01-home.png" width="540" height="1171" loading="lazy" decoding="async" alt="Home screen: Breast milk and Formula buttons, the last and next feed, and the details card."></li>
+<li><img src="./img/breastfeed-button/en/03-sleep.png" width="540" height="1171" loading="lazy" decoding="async" alt="Sleep: the last 7 days as a chart."></li>
+<li><img src="./img/breastfeed-button/en/06-widget.png" width="540" height="1171" loading="lazy" decoding="async" alt="Home Screen widgets showing the last and next feed."></li>
+</ul>
+</article>
+</div>
 </section>
 
 <section class="home-section home-build" aria-labelledby="build-heading">
+<div class="frame">
 <h2 id="build-heading">How we build</h2>
 <ul class="build-list" role="list">
 <li><h3>One job, done well</h3><p>Each app solves one everyday problem, without clutter.</p></li>
 <li><h3>No account</h3><p>Open the app and start. No sign-up, no password.</p></li>
 <li><h3>Your entries stay with you</h3><p>What you enter is stored on your device. We run no servers that keep it.</p></li>
 </ul>
+</div>
 </section>
 
 <section class="home-section home-follow" aria-labelledby="follow-heading">
+<div class="frame">
 <h2 id="follow-heading">Follow Quiet Tap Studio</h2>
 <ul class="social-list" role="list"><li><a href="https://www.instagram.com/quiettapstudio/" rel="me noopener">Instagram</a></li><li><a href="https://www.tiktok.com/@quiet.tap.studio" rel="me noopener">TikTok</a></li><li><a href="https://x.com/quiettapstudio" rel="me noopener">X</a></li><li><a href="https://www.facebook.com/profile.php?id=61597666083852" rel="me noopener">Facebook</a></li></ul>
-</section>
 </div>
+</section>
 
 </main>
 <footer class="site-footer" lang="en">
-<div class="wrap footer-inner">
-<nav aria-label="Site information">
-<ul class="footer-links">
-<li><a href="./impressum/">Impressum</a></li>
-<li><a href="./privacy/">Website privacy</a></li>
-<li>Contact: <a href="mailto:info.apps.acarer@gmail.com">info.apps.acarer@gmail.com</a></li>
-</ul>
-</nav>
-<p class="footer-follow"><span class="footer-follow-label">Follow</span> <a href="https://www.instagram.com/quiettapstudio/" rel="me noopener">Instagram</a><span class="sep" aria-hidden="true"> · </span><a href="https://www.tiktok.com/@quiet.tap.studio" rel="me noopener">TikTok</a><span class="sep" aria-hidden="true"> · </span><a href="https://x.com/quiettapstudio" rel="me noopener">X</a><span class="sep" aria-hidden="true"> · </span><a href="https://www.facebook.com/profile.php?id=61597666083852" rel="me noopener">Facebook</a></p>
-<p class="copyright">© 2026 Aykut Acarer · Quiet Tap Studio</p>
+<div class="frame footer-inner">
+<div class="footer-cols">
+<div class="footer-col footer-brand">
+<p class="footer-name"><a href="./"><img class="footer-mark" src="./img/brand/qts-mark.svg" width="32" height="32" loading="lazy" decoding="async" alt="">Quiet Tap Studio</a></p>
+<p class="footer-tagline">Small, calm apps.</p>
 <p class="run-by">Quiet Tap Studio is run by Aykut Acarer.</p>
 </div>
-<p class="wrap store-legal">Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+<nav class="footer-col footer-apps" aria-label="Apps">
+<h2>Apps</h2>
+<ul role="list">
+<li><a href="https://aykutacarer.github.io/onandoff-site/">On &amp; Off</a></li>
+<li><a href="./breastfeed-button/">Breastfeed Button</a></li>
+</ul>
+</nav>
+<nav class="footer-col footer-studio" aria-label="Studio">
+<h2>Studio</h2>
+<ul role="list">
+<li class="footer-contact"><span class="footer-contact-label">Contact</span> <a href="mailto:info.apps.acarer@gmail.com">info.apps.acarer@gmail.com</a></li>
+<li><a href="./impressum/">Impressum</a></li>
+<li><a href="./privacy/">Website privacy</a></li>
+</ul>
+</nav>
+<nav class="footer-col footer-follow" aria-label="Follow">
+<h2>Follow</h2>
+<ul role="list">
+<li><a href="https://www.instagram.com/quiettapstudio/" rel="me noopener">Instagram</a></li>
+<li><a href="https://www.tiktok.com/@quiet.tap.studio" rel="me noopener">TikTok</a></li>
+<li><a href="https://x.com/quiettapstudio" rel="me noopener">X</a></li>
+<li><a href="https://www.facebook.com/profile.php?id=61597666083852" rel="me noopener">Facebook</a></li>
+</ul>
+</nav>
+</div>
+<div class="footer-bar">
+<p class="copyright">© 2026 Aykut Acarer · Quiet Tap Studio</p>
+<ul class="footer-langs" aria-label="Language"><li><a href="./" lang="en" aria-current="page">EN<span class="sr-only"> (English)</span></a></li><li><a href="./tr/" lang="tr" hreflang="tr">TR<span class="sr-only"> (Türkçe)</span></a></li><li><a href="./de/" lang="de" hreflang="de">DE<span class="sr-only"> (Deutsch)</span></a></li></ul>
+</div>
+<p class="store-legal">Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+</div>
 </footer>
 
 </body>

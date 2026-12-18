@@ -1,15 +1,36 @@
 <footer class="site-footer" lang="{{uiLang}}">
-<div class="wrap footer-inner">
-<nav aria-label="{{footerLabel}}">
-<ul class="footer-links">
-<li><a href="{{impressumHref}}">{{impressumLabel}}</a></li>
-<li><a href="{{websitePrivacyHref}}">{{websitePrivacyLabel}}</a></li>
-<li>{{contactLabel}}: <a href="mailto:{{contact}}">{{contact}}</a></li>
-</ul>
-</nav>
-<p class="footer-follow"><span class="footer-follow-label">{{followLabel}}</span> {{socialInline}}</p>
-<p class="copyright">© {{year}} {{owner}} · {{siteName}}</p>
+<div class="frame footer-inner">
+<div class="footer-cols">
+<div class="footer-col footer-brand">
+<p class="footer-name"><a href="{{home}}"><img class="footer-mark" src="{{root}}img/brand/qts-mark.svg" width="32" height="32" loading="lazy" decoding="async" alt="">{{siteName}}</a></p>
+<p class="footer-tagline">{{footerTagline}}</p>
 <p class="run-by">{{runBy}}</p>
 </div>
+<nav class="footer-col footer-apps" aria-label="{{appsLabel}}">
+<h2>{{appsLabel}}</h2>
+<ul role="list">
+{{footerApps}}
+</ul>
+</nav>
+<nav class="footer-col footer-studio" aria-label="{{studioLabel}}">
+<h2>{{studioLabel}}</h2>
+<ul role="list">
+<li class="footer-contact"><span class="footer-contact-label">{{contactLabel}}</span> <a href="mailto:{{contact}}">{{contact}}</a></li>
+<li><a href="{{impressumHref}}">{{impressumLabel}}</a></li>
+<li><a href="{{websitePrivacyHref}}">{{websitePrivacyLabel}}</a></li>
+</ul>
+</nav>
+<nav class="footer-col footer-follow" aria-label="{{followLabel}}">
+<h2>{{followLabel}}</h2>
+<ul role="list">
+{{footerSocial}}
+</ul>
+</nav>
+</div>
+<div class="footer-bar">
+<p class="copyright">© {{year}} {{owner}} · {{siteName}}</p>
+{{footerLanguages}}
+</div>
 {{storeLegal}}
+</div>
 </footer>

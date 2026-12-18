@@ -46,11 +46,11 @@ const pages = [...site].filter(([path]) => path.endsWith('.html'));
 const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf8'));
 const html = (path) => text(site.get(path));
 
-/** The card of an app on the home page of a language. */
+/** The stage of an app on the home page of a language. */
 const homeCard = (lang, slug) =>
-  html(`${lang === 'en' ? '' : `${lang}/`}index.html`).match(new RegExp(`<li class="app-card" data-app="${slug}">[\\s\\S]*?</li>`))?.[0];
+  html(`${lang === 'en' ? '' : `${lang}/`}index.html`).match(new RegExp(`<article class="app-stage" data-app="${slug}"[\\s\\S]*?</article>`))?.[0];
 const LEARN_MORE = { en: 'Learn more', tr: 'Daha fazla bilgi', de: 'Mehr erfahren' };
-// Pages with store badges: the Breastfeed Button pages and the home pages (app cards).
+// Pages with store badges: the Breastfeed Button pages and the home pages (app stages).
 const BADGE_PAGES = [
   'index.html', 'tr/index.html', 'de/index.html',
   'breastfeed-button/index.html', 'tr/breastfeed-button/index.html', 'de/breastfeed-button/index.html',
@@ -263,7 +263,7 @@ describe('copy rules', () => {
       de: 'Ein Tipp für jede Mahlzeit. Kein Konto; deine Einträge erreichen uns nie.',
     };
     for (const lang of LANGS) {
-      assert.ok(homeCard(lang, 'breastfeed-button').includes(`<p class="app-card-summary">${summaries[lang]}</p>`), lang);
+      assert.ok(homeCard(lang, 'breastfeed-button').includes(`<p class="stage-summary">${summaries[lang]}</p>`), lang);
     }
   });
 });
@@ -387,13 +387,13 @@ describe('config', () => {
     };
     for (const lang of LANGS) {
       const card = homeCard(lang, 'onandoff');
-      assert.ok(card.includes(`<p class="app-card-more"><a href="${sites[lang]}">${LEARN_MORE[lang]}<span class="sr-only">: On &amp; Off</span></a></p>`), lang);
+      assert.ok(card.includes(`<p class="stage-more"><a class="button" href="${sites[lang]}">${LEARN_MORE[lang]}<span class="sr-only">: On &amp; Off</span></a></p>`), lang);
       assert.ok(card.includes('href="https://apps.apple.com/app/id6829474719"'), lang);
       assert.ok(card.includes(`href="https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&amp;hl=${lang}"`), lang);
       assert.ok(card.indexOf('class="app-store-badge"') < card.indexOf('class="play-badge"'), lang);
     }
-    // On & Off keeps its own site: no pages of it here.
-    assert.ok(![...site.keys()].some((path) => /(^|\/)onandoff/.test(path) && !path.startsWith('img/apps/')));
+    // On & Off keeps its own site: no pages of it here, only its icon and the screens of the home page.
+    assert.ok(![...site.keys()].some((path) => /(^|\/)onandoff/.test(path) && !/^img\/(apps|onandoff)\//.test(path)));
   });
 
   it('ships the On & Off icon at 256 px', () => {
@@ -452,10 +452,10 @@ describe('App Store badge', () => {
     assert.deepEqual(withNotice, withBadge);
     for (const lang of LANGS) {
       const footer = html(`${routeFor(lang, 'breastfeed-button/')}index.html`).split('<footer')[1];
-      assert.ok(footer.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]}</p>`), lang);
+      assert.ok(footer.includes(`<p class="store-legal">${APPLE_LEGAL[lang]}</p>`), lang);
       // The home page shows On & Off's Google Play badge too, so both notices, Apple's first.
       const home = html(`${routeFor(lang, '')}index.html`).split('<footer')[1];
-      assert.ok(home.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
+      assert.ok(home.includes(`<p class="store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
     }
   });
 
@@ -524,7 +524,7 @@ describe('Google Play badge', () => {
       assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den indirin', de: 'Jetzt bei Google Play' }[lang]);
       assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
       // Both notices in one line, Apple's first like the badges.
-      assert.ok(source.includes(`<p class="wrap store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
+      assert.ok(source.includes(`<p class="store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
     }
   });
 

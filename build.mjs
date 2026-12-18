@@ -136,6 +136,38 @@ export const isPlayStoreUrl = (value) => {
 
 const STORE_URL_CHECK = { appStore: isAppStoreUrl, googlePlay: isPlayStoreUrl };
 
+const SCREEN_FOLDER = /^img\/[a-z0-9-]+(\/[a-z0-9-]+)*$/;
+const SCREEN_FILE = /^[a-z0-9-]+$/;
+/** Screens shown on the home page: three on the app's stage, one of them also in the hero. */
+export const STAGE_SCREENS = 3;
+
+/**
+ * Everything wrong with an app's home-page screens: an image folder per page language (a language
+ * without its own screens points to another language's folder), the hero screen, and the stage
+ * screens with an alt text per language. Files are PNGs named <file>.png in the folder.
+ */
+function validateScreens(screens, at) {
+  if (typeof screens !== 'object' || screens === null) return [`${at}.screens is missing.`];
+  const problems = [];
+  for (const lang of LANGS) {
+    if (!SCREEN_FOLDER.test(screens.folder?.[lang] ?? '')) problems.push(`${at}.screens.folder.${lang} must be a path like img/<app>/<lang>.`);
+  }
+  if (!SCREEN_FILE.test(screens.hero ?? '')) problems.push(`${at}.screens.hero must be a file name without .png.`);
+  if (!Array.isArray(screens.stage) || screens.stage.length !== STAGE_SCREENS) {
+    problems.push(`${at}.screens.stage must list ${STAGE_SCREENS} screens.`);
+    return problems;
+  }
+  screens.stage.forEach((screen, index) => {
+    if (!SCREEN_FILE.test(screen?.file ?? '')) problems.push(`${at}.screens.stage[${index}].file must be a file name without .png.`);
+    for (const lang of LANGS) {
+      if (typeof screen?.alt?.[lang] !== 'string' || screen.alt[lang].trim() === '') {
+        problems.push(`${at}.screens.stage[${index}].alt.${lang} is missing.`);
+      }
+    }
+  });
+  return problems;
+}
+
 /** Everything wrong with site.config.json, as messages. */
 export function validateConfig(config) {
   if (typeof config !== 'object' || config === null || Array.isArray(config)) {
@@ -183,6 +215,7 @@ export function validateConfig(config) {
       }
     }
     if (!ASSET.test(app?.icon ?? '')) problems.push(`${at}.icon must be a path like img/apps/<slug>.svg.`);
+    problems.push(...validateScreens(app?.screens, at));
     if (app?.href === null) {
       // Pages on this site: their meta descriptions come from the config.
       for (const field of ['description', 'privacyDescription']) {
@@ -238,6 +271,9 @@ const UI = {
     websitePrivacy: 'Website privacy',
     contact: 'Contact',
     follow: 'Follow',
+    apps: 'Apps',
+    studio: 'Studio',
+    screens: (name) => `${name} screens`,
     runBy: (owner) => `Quiet Tap Studio is run by ${owner}.`,
     learnMore: 'Learn more',
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
@@ -255,6 +291,9 @@ const UI = {
     websitePrivacy: 'Web sitesi gizliliği',
     contact: 'İletişim',
     follow: 'Takip et',
+    apps: 'Uygulamalar',
+    studio: 'Stüdyo',
+    screens: (name) => `${name} ekranları`,
     runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
     learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
@@ -272,6 +311,9 @@ const UI = {
     websitePrivacy: 'Datenschutz der Website',
     contact: 'Kontakt',
     follow: 'Folgen',
+    apps: 'Apps',
+    studio: 'Studio',
+    screens: (name) => `Bildschirme von ${name}`,
     runBy: (owner) => `Quiet Tap Studio wird von ${owner} betrieben.`,
     learnMore: 'Mehr erfahren',
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
@@ -387,25 +429,80 @@ function languageSwitch(root, route, current, ui) {
   return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
 }
 
+/** The language links again at the foot of the page: a list, not a second "Language" landmark. */
+function footerLanguages(root, route, current, ui) {
+  if (route === null) return '';
+  const nav = languageSwitch(root, route, current, ui);
+  return nav.replace(/^<nav class="lang-switch" aria-label="([^"]*)"><ul>/, '<ul class="footer-langs" aria-label="$1">').replace(/<\/nav>$/, '');
+}
+
 /** Where an app's "Learn more" leads in a language: its page here, or its own website. */
 export const appHref = (app, root, lang) =>
   app.href === null ? `${root}${routeFor(lang, `${app.slug}/`)}` : app.href[lang];
 
-/** One card per app on the home page: icon, name, summary, "Learn more" and its store badges. */
-function appCard(app, root, lang, ui, allBadges) {
-  const name = escapeHtml(app.name[lang]);
+/** Width and height of a PNG in src/, from its header, for the width and height attributes. */
+export function pngSize(path, src = SRC) {
+  const file = join(src, path);
+  if (!existsSync(file)) throw new Error(`Missing image: src/${path}`);
+  const png = readFileSync(file);
+  if (png.toString('ascii', 1, 4) !== 'PNG') throw new Error(`Not a PNG: src/${path}`);
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+}
+
+/** A screen of an app in the page's language (or the folder that stands in for it). */
+function screenImage(app, file, root, lang, { alt, lazy, className }) {
+  const path = `${app.screens.folder[lang]}/${file}.png`;
+  const { width, height } = pngSize(path);
   return (
-    `<li class="app-card" data-app="${app.slug}">` +
-    `<div class="app-card-head">` +
-    `<img class="app-icon" src="${root}${app.icon}" width="64" height="64" alt="">` +
-    `<h3 class="app-card-name">${name}</h3>` +
-    `</div>` +
-    `<p class="app-card-summary">${escapeHtml(app.summary[lang])}</p>` +
-    `<p class="app-card-more"><a href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(ui.learnMore)}` +
-    `<span class="sr-only">: ${name}</span></a></p>` +
-    storeArea(app, lang, root, ui, allBadges) +
-    `</li>`
+    `<img${className ? ` class="${className}"` : ''} src="${root}${path}" width="${width}" height="${height}"` +
+    `${lazy ? ' loading="lazy"' : ''} decoding="async" alt="${escapeHtml(alt)}">`
   );
+}
+
+/**
+ * The hero's two tilted screens, one per app. They repeat screens of the stages below, where they
+ * have their alt texts, so here they are decoration. They are the first view: not lazy.
+ */
+function heroScreens(apps, root, lang) {
+  const [back, front] = apps;
+  return (
+    `<div class="home-screens" aria-hidden="true">\n` +
+    `${readSrc('partials/rings.html').trim()}\n` +
+    `${screenImage(back, back.screens.hero, root, lang, { alt: '', className: 'home-screen home-screen-back' })}\n` +
+    `${screenImage(front, front.screens.hero, root, lang, { alt: '', className: 'home-screen home-screen-front' })}\n` +
+    `</div>`
+  );
+}
+
+/**
+ * One stage per app on the home page: icon, name, summary, a "Learn more" button and the store
+ * badges, next to three screens of the app. Everything here is below the hero: lazy images.
+ */
+function appStage(app, root, lang, ui, allBadges) {
+  const name = escapeHtml(app.name[lang]);
+  const shots = app.screens.stage
+    .map((screen) => `<li>${screenImage(app, screen.file, root, lang, { alt: screen.alt[lang], lazy: true })}</li>`)
+    .join('\n');
+  return (
+    `<article class="app-stage" data-app="${app.slug}" aria-labelledby="app-${app.slug}">\n` +
+    `<div class="stage-text">\n` +
+    `<img class="app-icon" src="${root}${app.icon}" width="96" height="96" loading="lazy" decoding="async" alt="">\n` +
+    `<h3 id="app-${app.slug}">${name}</h3>\n` +
+    `<p class="stage-summary">${escapeHtml(app.summary[lang])}</p>\n` +
+    `<p class="stage-more"><a class="button" href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(ui.learnMore)}` +
+    `<span class="sr-only">: ${name}</span></a></p>\n` +
+    storeArea(app, lang, root, ui, allBadges, { lazy: true }) +
+    `\n</div>\n` +
+    `<ul class="stage-shots" role="list" aria-label="${escapeHtml(ui.screens(app.name[lang]))}">\n${shots}\n</ul>\n` +
+    `</article>`
+  );
+}
+
+/** The footer's list of apps: each to its page here or its own site, in the footer's language. */
+function footerApps(config, root, lang) {
+  return config.apps
+    .map((app) => `<li><a href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(app.name[lang])}</a></li>`)
+    .join('\n');
 }
 
 /** The studio's social profiles as links; rel="me" ties each profile to this site. */
@@ -455,10 +552,13 @@ export const playListingUrl = (url, lang) => {
   return listing.href;
 };
 
-function playBadge(url, lang, root, ui) {
+// On the home page the badges are below the hero, so they load lazily there.
+const lazyAttributes = (lazy) => (lazy ? 'loading="lazy" decoding="async" ' : '');
+
+function playBadge(url, lang, root, ui, lazy) {
   const { file, width, height, padY, padX, insetX } = playBadgeLayout(lang);
   const img =
-    `<img src="${root}${file}" width="${width}" height="${height}" ` +
+    `<img src="${root}${file}" width="${width}" height="${height}" ${lazyAttributes(lazy)}` +
     `alt="${escapeHtml(ui.badgeAlt.googlePlay)}">`;
   const style = `padding:${padY}px ${padX}px;margin-left:-${padX + insetX}px`;
   return url
@@ -492,10 +592,10 @@ export function appStoreBadgeLayout(lang) {
   };
 }
 
-function appStoreBadge(url, lang, root, ui) {
+function appStoreBadge(url, lang, root, ui, lazy) {
   const { file, width, height, pad } = appStoreBadgeLayout(lang);
   const img =
-    `<img src="${root}${file}" width="${width}" height="${height}" ` +
+    `<img src="${root}${file}" width="${width}" height="${height}" ${lazyAttributes(lazy)}` +
     `alt="${escapeHtml(ui.badgeAlt.appStore)}">`;
   // The negative margin cancels the clear space at the start edge, so the badge lines up with the text.
   const style = `padding:${pad}px;margin-left:-${pad}px`;
@@ -511,13 +611,13 @@ const STORE_BADGE = { appStore: appStoreBadge, googlePlay: playBadge };
  * Store first (Apple asks for that when there are several), a text line for a store marked soon,
  * nothing for none.
  */
-function storeArea(app, lang, root, ui, allBadges) {
+function storeArea(app, lang, root, ui, allBadges, { lazy = false } = {}) {
   const badges = [];
   const lines = [];
   for (const store of Object.keys(STORES)) {
     const { status, url } = app.stores[store];
     if (status === 'available' || allBadges) {
-      badges.push(STORE_BADGE[store](url, lang, root, ui));
+      badges.push(STORE_BADGE[store](url, lang, root, ui, lazy));
     } else if (status === 'soon') {
       lines.push(`<p class="availability">${escapeHtml(ui.comingSoon[store])}</p>`);
     }
@@ -601,7 +701,7 @@ function renderPage(page, config, identity, options) {
     ? storeArea(page.app, page.lang, root, ui, options.allBadges)
     : '';
   const appList = content.includes('{{appList}}')
-    ? config.apps.map((app) => appCard(app, root, page.lang, ui, options.allBadges)).join('\n')
+    ? config.apps.map((app) => appStage(app, root, page.lang, ui, options.allBadges)).join('\n')
     : '';
   // Each store's trademark notice goes with every page that shows its badge, Apple's first like
   // the badges (Apple's Marketing Guidelines, Legal Requirements: Credit Lines).
@@ -611,7 +711,7 @@ function renderPage(page, config, identity, options) {
     badges.includes('class="play-badge"') ? ui.playLegal : null,
   ].filter((notice) => notice !== null);
   const storeLegal = notices.length > 0
-    ? `<p class="wrap store-legal">${escapeHtml(notices.join(' '))}</p>`
+    ? `<p class="store-legal">${escapeHtml(notices.join(' '))}</p>`
     : '';
   const shell = !page.app;
   return fill(layout, identity, {
@@ -642,7 +742,14 @@ function renderPage(page, config, identity, options) {
     websitePrivacyHref: `${root}${routeFor(page.uiLang, 'privacy/')}`,
     contactLabel: ui.contact,
     followLabel: escapeHtml(ui.follow),
-    socialInline: socialLinks(config, '<span class="sep" aria-hidden="true"> · </span>'),
+    appsLabel: escapeHtml(ui.apps),
+    studioLabel: escapeHtml(ui.studio),
+    footerTagline: escapeHtml(config.tagline[page.uiLang]),
+    footerApps: footerApps(config, root, page.uiLang),
+    footerSocial: config.social
+      .map((_, index) => `<li>${socialLinks({ social: [config.social[index]] }, '')}</li>`)
+      .join('\n'),
+    footerLanguages: footerLanguages(root, page.switchRoute, page.lang, ui),
     socialList: `<ul class="social-list" role="list">${config.social
       .map((_, index) => `<li>${socialLinks({ social: [config.social[index]] }, '')}</li>`)
       .join('')}</ul>`,
@@ -651,7 +758,7 @@ function renderPage(page, config, identity, options) {
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
     appList,
-    rings: content.includes('{{rings}}') ? readSrc('partials/rings.html').trim() : '',
+    heroScreens: content.includes('{{heroScreens}}') ? heroScreens(config.apps, root, page.lang) : '',
     storeArea: stores,
     storeLegal,
     appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
