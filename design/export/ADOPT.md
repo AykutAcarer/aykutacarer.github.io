@@ -1,4 +1,7 @@
-# Adopting qts-design 1.6.0 in onandoff-site
+# Adopting qts-design 1.6.1 in onandoff-site
+
+1.6.1 changes only `qts.css` (the footer on its own surface, always 96 px below the last section):
+nothing to change in markup; copy `qts.css` 1.6.1 again.
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the

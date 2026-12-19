@@ -765,7 +765,8 @@ describe('website privacy', () => {
 
 describe('On & Off "showGooglePlay" flag', () => {
   const HOMES = LANGS.map((lang) => `${routeFor(lang, '')}index.html`);
-  // sha256 of every file main built before the flag (made-up identity, year 2026).
+  // sha256 of every file main built before the flag (made-up identity, year 2026); qts.css and
+  // styles.css refreshed for qts 1.6.1 (only those two files changed).
   const MAIN = JSON.parse(readFileSync(join(ROOT, 'test', 'main-output.sha256.json'), 'utf8'));
   const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
   /** Builds into a temporary folder and returns the sha256 of every file written there. */

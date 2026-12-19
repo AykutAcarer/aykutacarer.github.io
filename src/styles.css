@@ -154,13 +154,6 @@
   font-size: 1.125rem;
 }
 
-/* ---------- The footer follows the navy band directly, divided by a line ---------- */
-
-.home .site-footer {
-  margin-top: 0;
-  border-top: 1px solid var(--band-line);
-}
-
 /* The header sits on the hero's cream. */
 .home .site-header {
   background: var(--bg-hero);

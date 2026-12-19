@@ -388,7 +388,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.6\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.6\.1 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -723,14 +723,22 @@ describe('shell colours', () => {
       ['#101A29', '#172334', '#EEF1F5', '#AEB8C6', '#26344A', '#EEF1F5', '#EEF1F5'],
     );
     assert.equal(light.band, '#1B2A44');
+    assert.deepEqual([light['footer-bg'], dark['footer-bg']], ['#101A29', '#02050A']);
   });
 
   for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
     it(`keep the footer and the navy band at WCAG AA in ${scheme} mode (text, links, headings 4.5:1; focus 3:1)`, () => {
       const failures = [];
-      for (const [foreground, minimum] of [['band-text', 4.5], ['band-muted', 4.5], ['band-accent', 4.5]]) {
-        const ratio = contrast(colours[foreground], colours.band);
-        if (ratio < minimum) failures.push(`${foreground} on band: ${ratio.toFixed(2)}`);
+      for (const surface of ['band', 'footer-bg']) {
+        for (const [foreground, minimum] of [['band-text', 4.5], ['band-muted', 4.5], ['band-accent', 4.5]]) {
+          const ratio = contrast(colours[foreground], colours[surface]);
+          if (ratio < minimum) failures.push(`${foreground} on ${surface}: ${ratio.toFixed(2)}`);
+        }
+      }
+      // The footer's own surface is never a section's colour (qts 1.6.1): 1.15:1 or more against each.
+      for (const section of ['band', 'bg', 'surface', 'bg-hero', 'bg-section', 'app-tint']) {
+        const ratio = contrast(colours['footer-bg'], colours[section]);
+        if (ratio < 1.15) failures.push(`footer-bg against ${section}: ${ratio.toFixed(3)}`);
       }
       // Text on the studio's own tint (contents, "In short" of its pages) and its default accent.
       for (const [foreground, background] of [['text', 'app-tint'], ['muted', 'app-tint'], ['app-accent-ink', 'app-accent'], ['app-accent', 'bg'], ['app-accent', 'surface'], ['text', 'bg-hero'], ['muted', 'bg-hero'], ['text', 'bg-section'], ['muted', 'bg-section']]) {
@@ -738,7 +746,7 @@ describe('shell colours', () => {
         if (ratio < 4.5) failures.push(`${foreground} on ${background}: ${ratio.toFixed(2)}`);
       }
       assert.deepEqual(failures, []);
-      assert.match(css, /\.site-footer \{[^}]*background: var\(--band\);[^}]*color: var\(--band-muted\);/);
+      assert.match(css, /\.site-footer \{[^}]*margin-top: var\(--s9\);[^}]*background: var\(--footer-bg\);[^}]*color: var\(--band-muted\);/);
       assert.match(css, /\.site-footer a \{[^}]*color: var\(--band-text\);/);
       assert.match(css, /\.footer-col h2 \{[^}]*color: var\(--band-accent\);/);
       assert.match(css, /\.site-footer :focus-visible \{\s*outline-color: var\(--band-text\);/);
@@ -924,9 +932,9 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.6.0, the language menu, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.6.1, the language menu, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.6.0', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="EN – Language: English"', 'aria-label="TR – Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const value of ['qts-design 1.6.1', 'nothing to change in markup', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="EN – Language: English"', 'aria-label="TR – Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
     assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots|<nav class="lang-switch"/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });

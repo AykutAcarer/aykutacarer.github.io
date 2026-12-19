@@ -1,4 +1,4 @@
-# qts-design 1.6.0 — the Quiet Tap Studio design system
+# qts-design 1.6.1 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
@@ -9,7 +9,7 @@ sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`:
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.6.0`), with a short changelog under it. Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.6.1`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -30,7 +30,8 @@ All are custom properties on `:root`, with a dark set under `prefers-color-schem
 | `--bg-hero` | #F7F3EC | #101A29 | the studio home's hero (cream) |
 | `--bg-section` | #FFFFFF | #101A29 | the studio home's apps section |
 | `--ring-opacity` | 0.3 | 0.22 | the hero's teal rings; text over them stays at AA |
-| `--band` | #1B2A44 | #1B2A44 | footer, callouts, navy band |
+| `--band` | #1B2A44 | #1B2A44 | callouts, navy band |
+| `--footer-bg` | #101A29 | #02050A | the footer's own surface, never a section's colour (see Footer below) |
 | `--band-text` / `--band-muted` / `--band-accent` | #F2EBE1 / #C7D0DC / #5FB3A3 | #F2EBE1 / #B9C4D2 / #5FB3A3 | on the band |
 | `--app-accent` | #1B2A44 | #5FB3A3 | the app's colour: buttons, marks, sub-headings |
 | `--app-accent-ink` | #FFFFFF | #0F1E2C | text on the accent |
@@ -66,7 +67,7 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | Language menu | `div.lang-picker` > `button.lang-button[type="button"][popovertarget="lang-menu"][aria-label]` (16 px globe, the code, a chevron; icons `aria-hidden`) + `div#lang-menu.lang-menu[popover]` > `nav[aria-label]` > `ul` > `li` > `a[lang][hreflang]` | the button is a quiet pill: 1 px `--line` border, no fill, `--app-tint` on hover and keyboard focus, the qts focus ring, at least 44 × 44 px. Visible text is the code (EN, TR, DE); the accessible name starts with that code, so voice users can say what they see (WCAG 2.5.3, label in name): "EN – Language: English", "TR – Dil: Türkçe", "DE – Sprache: Deutsch". The menu lists the languages by their own names (English, Türkçe, Deutsch), each to the same page in that language; the current one has `aria-current="page"` (`"true"` on a page without counterparts, whose links lead to the home pages), bold text and a check mark. The card: `--surface`, `--line` border, `--radius-md`, `--shadow-pop`, at least 168 px wide, 44 px items, 8 px under the row, its right edge on the button's. No script: the popover API opens it and closes it on Esc and outside clicks. The header scrolls with the page, so the card is `position: absolute` from the top of the document; the closed state is hidden only by `[popover]:not(:popover-open)`, so browsers without the API show the list as a row under the button. A short fade on opening, none with reduced motion |
 | App sub-navigation | `partials/app-nav.html`: `nav.app-subnav[aria-label=<app name>]` > `ul.pill-links` > `a.pill` | on an app's sub-pages only (privacy, terms, support), never on its landing page; the four links Overview · Privacy · Terms · Support and nothing else (no app name, no icon), as compact pills (36 px drawn, 44 px hit area); the current page has `aria-current="page"`, bold text, the tint fill and the accent outline |
 | Pill links | `ul.pill-links[role="list"]` > `li` > `a.pill` | small links (`--text-sm`, weight 600) in a rounded outline of the app accent at 40 %, 44 px high, no underline at rest; on hover and keyboard focus the tint fills them, the outline turns solid and the text is underlined; the row wraps |
-| Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); links without underline, underlined on hover and keyboard focus; bottom bar with the © line only; no language list (the header has the switch); no store notices (they go on the legal page, see below) |
+| Footer | `partials/footer.html` | its own surface (`--footer-bg`, text in the band's colours), 96 px below the last section, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); links without underline, underlined on hover and keyboard focus; bottom bar with the © line only; no language list (the header has the switch); no store notices (they go on the legal page, see below) |
 | Back to top | `a.to-top[href="#top"][aria-label]` after the footer, with an inline up-arrow (stroke 2, round caps) | floating, fixed bottom right (16 px, safe-area aware), round 44 px; the page surface at 70 % with a blur behind it (solid where backdrop-filter is missing), a 1 px border in the arrow's colour at 25 %, a soft shadow; shown after about one screen of scrolling where CSS scroll-driven animations exist (always shown elsewhere; with reduced motion it appears without a fade); the footer keeps room for it on narrow screens |
 | Social links | `.social-links` > `li` > `a.social-link` (footer) | icons only: the platforms' glyphs inline, 24 px, `fill="currentColor"`, `aria-hidden`, in 44 × 44 px targets; the accessible name is `aria-label` on the link; `rel="me noopener"` |
 | Button | `a.button` | solid, in `--app-accent`, pill shape |
@@ -92,12 +93,29 @@ medical advice and the like), then the `nav.app-more` pill row. No sub-navigatio
 callout on the landing page: the hero and the features say it, the privacy pill links to the policy.
 An id that a removed section carried moves to the section now in its place, so old links still land.
 
+## Footer
+
+The footer is always a separate area from the section above it, on every page, in both themes and at
+every width:
+
+- Own surface: `--footer-bg` (#101A29 light, #02050A dark), never the colour of a section: at
+  least 1.15:1 against the band, the page, the surface, the hero and section tones and the tints
+  (light: 1.22:1 against the band, 14.5:1 or more against cream, white and the tints; dark: 1.17:1
+  against the page, 1.29:1 against the surface, 1.42:1 against the band).
+- Space: `margin-top: 96px` on the page colour, whatever the last section is (no page removes it);
+  with the footer's top padding, at least 96 px from the last content to the footer's first line
+  from 768 px up and at least 64 px on phones.
+- No divider line on top of it: the surface and the gap separate it. The 1 px line inside it, above
+  the © line, stays.
+- Its text, links, headings and focus ring use the band's colours, AA on `--footer-bg`.
+- A test measures every page type in Chrome at 375, 768, 1280 and 2560 px, light and dark.
+
 ## Accessibility rules
 
 - Contrast WCAG AA: text 4.5:1 on its background, large text, focus rings and the stage edge 3:1.
   This holds, for the studio and for each app's set, for `--text`, `--muted`, `--link` on `--bg`,
   `--surface` and `--app-tint`; for `--app-accent` on `--bg` and `--surface`; for
-  `--app-accent-ink` on `--app-accent`; for everything on the band; and for hero text over the
+  `--app-accent-ink` on `--app-accent`; for everything on the band and on the footer; and for hero text over the
   strongest ring pixel. Accent-coloured text is never set on the tint.
 - Focus: every interactive element shows a 3 px ring (`--focus`, band text on the band). Never
   remove outlines.
@@ -135,8 +153,8 @@ listed under Accessibility for each set.
 Sections alternate for rhythm: the hero on cream (`--bg-hero`) with the brand's ring motif (a teal
 dot and concentric rings, static, `aria-hidden`) bleeding off the right edge on wide screens and
 sitting above the hero on narrow ones; the apps on white (`--bg-section`), each stage in its app's
-set; "How we build" on the navy band, followed directly by the navy footer. In dark mode the page is
-deep navy and the stages are the slightly lighter surface.
+set; "How we build" on the navy band, then 96 px of page colour and the footer on its own surface. In
+dark mode the page is deep navy and the stages are the slightly lighter surface.
 
 ## Adopting the system in another repository
 
