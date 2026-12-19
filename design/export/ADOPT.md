@@ -48,7 +48,7 @@ with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); 
 
 ```html
 <div class="lang-picker">
-<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="Language: English"><svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"/></svg><span class="lang-code">EN</span><svg class="lang-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="EN – Language: English"><svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"/></svg><span class="lang-code">EN</span><svg class="lang-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
 <div class="lang-menu" id="lang-menu" popover>
 <nav aria-label="Choose language">
 <ul role="list">
@@ -60,7 +60,8 @@ with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); 
 </div>
 ```
 
-Turkish pages: `aria-label="Dil: Türkçe"` on the button with the code `TR`, `aria-label="Dil seçin"` on
+Turkish pages: `aria-label="TR – Dil: Türkçe"` on the button with the code `TR` (the name starts
+with the visible code: label in name, WCAG 2.5.3), `aria-label="Dil seçin"` on
 the nav, `aria-current="page"` and the check mark on Türkçe instead of English. Each link leads to
 the same page in that language; a page without a counterpart leads to the language's home page and
 marks the current language `aria-current="true"`. No script: `qts.css` styles the button, places the

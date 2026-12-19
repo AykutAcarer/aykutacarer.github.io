@@ -926,7 +926,7 @@ describe('design export', () => {
 
   it('names qts-design 1.6.0, the language menu, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.6.0', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const value of ['qts-design 1.6.0', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="EN – Language: English"', 'aria-label="TR – Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
     assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots|<nav class="lang-switch"/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });
@@ -963,7 +963,7 @@ describe('repository', () => {
 
 /* ---------- Header language menu ---------- */
 
-const LANGUAGE_BUTTON = { en: 'Language: English', tr: 'Dil: Türkçe', de: 'Sprache: Deutsch' };
+const LANGUAGE_BUTTON = { en: 'EN – Language: English', tr: 'TR – Dil: Türkçe', de: 'DE – Sprache: Deutsch' };
 const CHOOSE_LANGUAGE = { en: 'Choose language', tr: 'Dil seçin', de: 'Sprache wählen' };
 const NATIVE = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
 
@@ -981,6 +981,8 @@ describe('header language menu', () => {
       const [button] = buttons;
       assert.ok(button.startsWith(`<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="${LANGUAGE_BUTTON[lang]}">`), path);
       assert.equal(button.replace(/<[^>]+>/g, ''), lang.toUpperCase(), path);
+      // Label in name (WCAG 2.5.3): the accessible name starts with the visible code.
+      assert.ok(LANGUAGE_BUTTON[lang].startsWith(`${lang.toUpperCase()} – `), path);
       // Globe (16 px) and chevron, both hidden from screen readers.
       assert.match(button, /<svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"[^>]* aria-hidden="true" focusable="false">/, path);
       assert.match(button, /<svg class="lang-chevron"[^>]* aria-hidden="true" focusable="false">/, path);

@@ -274,7 +274,7 @@ const UI = {
   en: {
     skip: 'Skip to content',
     language: 'Language',
-    languageButton: 'Language: English',
+    languageButton: 'EN – Language: English',
     chooseLanguage: 'Choose language',
     footer: 'Site information',
     impressum: 'Impressum',
@@ -297,7 +297,7 @@ const UI = {
   tr: {
     skip: 'İçeriğe geç',
     language: 'Dil',
-    languageButton: 'Dil: Türkçe',
+    languageButton: 'TR – Dil: Türkçe',
     chooseLanguage: 'Dil seçin',
     footer: 'Site bilgileri',
     impressum: 'Künye (Impressum)',
@@ -320,7 +320,7 @@ const UI = {
   de: {
     skip: 'Zum Inhalt springen',
     language: 'Sprache',
-    languageButton: 'Sprache: Deutsch',
+    languageButton: 'DE – Sprache: Deutsch',
     chooseLanguage: 'Sprache wählen',
     footer: 'Informationen zur Website',
     impressum: 'Impressum',
