@@ -656,6 +656,14 @@ const SCREEN_ALTS = {
   ],
 };
 
+const SHOWCASE = ['01-home', '02-history', '05-growth'];
+const SHOWCASE_HEADING = { en: 'A look inside the app', tr: 'Uygulamaya bir bakış', de: 'Ein Blick in die App' };
+const SHOWCASE_CAPTIONS = {
+  en: ['Log a feed with one tap', 'See the day at a glance', 'Follow growth over time'],
+  tr: ['Tek dokunuşla beslenmeyi kaydet', 'Günü bir bakışta gör', 'Büyümeyi zaman içinde izle'],
+  de: ['Mahlzeit mit einem Tipp erfassen', 'Den Tag auf einen Blick', 'Wachstum im Blick behalten'],
+};
+
 describe('app page', () => {
   const features = {
     en: ['One tap, with undo', 'Last and next feed, with an optional reminder', 'Diapers and sleep', 'Growth', 'More than one baby', 'Home Screen widget', 'History you can edit'],
@@ -668,25 +676,36 @@ describe('app page', () => {
       assert.deepEqual([...source.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, heading]) => heading), features[lang]);
     });
 
-    it(`(${lang}) shows six iPhone screenshots with their alt texts, after the feature list`, () => {
+    it(`(${lang}) shows three screens in a showcase, each with its alt text and caption, after the feature list`, () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
       const order = ['features-heading', 'screens-heading', 'medical-heading'].map((id) => source.indexOf(`aria-labelledby="${id}"`));
       assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
-      // The strip scrolls sideways: keyboard users must be able to reach it.
-      assert.match(source, /<ul class="shot-strip" role="list" tabindex="0" aria-labelledby="screens-heading">/);
-      const strip = source.split('<ul class="shot-strip"')[1].split('</ul>')[0];
-      const images = [...strip.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
+      assert.match(source, new RegExp(`<h2 id="screens-heading" class="section-title">${SHOWCASE_HEADING[lang]}</h2>`));
+      // Static: no scrolling list, so nothing needs focus to scroll.
+      assert.doesNotMatch(source, /shot-strip|tabindex/);
+      assert.match(source, /<ul class="showcase" role="list" aria-labelledby="screens-heading">/);
+      const showcase = source.split('<ul class="showcase"')[1].split('</ul>')[0];
+      const figures = [...showcase.matchAll(/<li><figure><img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)><figcaption>([^<]+)<\/figcaption><\/figure><\/li>/g)];
+      assert.equal(figures.length, 3);
+      assert.equal(showcase.match(/<figure>/g).length, 3);
+      // The first is the main screen (in the middle on wide screens).
       assert.deepEqual(
-        images.map(([, src]) => src.replace(/^.*img\//, 'img/')),
-        SCREENS.map((name) => `img/breastfeed-button/${lang}/${name}.png`),
+        figures.map(([, src]) => src.replace(/^.*img\//, 'img/')),
+        SHOWCASE.map((name) => `img/breastfeed-button/${lang}/${name}.png`),
       );
-      const alts = images.map(([, , attributes]) => attributes.match(/alt="([^"]+)"/)[1].replaceAll('&#39;', "'"));
-      assert.deepEqual(alts, SCREEN_ALTS[lang]);
-      for (const [, src, attributes] of images) {
+      const alts = figures.map(([, , attributes]) => attributes.match(/alt="([^"]+)"/)[1].replaceAll('&#39;', "'"));
+      assert.deepEqual(alts, SHOWCASE.map((name) => SCREEN_ALTS[lang][SCREENS.indexOf(name)]));
+      assert.deepEqual(figures.map(([, , , caption]) => caption), SHOWCASE_CAPTIONS[lang]);
+      for (const [, src, attributes] of figures) {
         assert.match(attributes, /^ width="540" height="1171" loading="lazy" decoding="async" alt="/);
         const file = site.get(src.replace(/^.*img\//, 'img/'));
         assert.equal(file.toString('ascii', 1, 4), 'PNG');
         assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [540, 1171]);
+      }
+      // The other three stay in the site (baseline paths) but are not shown here.
+      for (const name of SCREENS.filter((n) => !SHOWCASE.includes(n))) {
+        assert.ok(!source.includes(`/${name}.png`), name);
+        assert.ok(site.has(`img/breastfeed-button/${lang}/${name}.png`), name);
       }
     });
   }

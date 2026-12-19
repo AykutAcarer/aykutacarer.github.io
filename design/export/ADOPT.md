@@ -1,4 +1,4 @@
-# Adopting qts-design 1.3.0 in onandoff-site
+# Adopting qts-design 1.4.0 in onandoff-site
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the
@@ -98,8 +98,23 @@ notices are, e.g. its Impressum or legal notice), under a heading "Trademarks", 
 
 ## 4. Components to use
 
+**Showcase** — replaces the scrolling screenshot strip; nothing on the site scrolls sideways.
+Exactly three screens; the first is the main one (`qts.css` draws it in the middle and in front on
+wide screens, large on top below 480 px). On the landing page each screen has a short caption:
+
+```html
+<ul class="showcase" role="list" aria-labelledby="screens-heading">
+<li><figure><img src="/img/en/01-month.png" width="…" height="…" loading="lazy" decoding="async" alt="…"><figcaption>…</figcaption></figure></li>
+<li><figure><img …><figcaption>…</figcaption></figure></li>
+<li><figure><img …><figcaption>…</figcaption></figure></li>
+</ul>
+```
+
+The same markup with no captions on the home stage (no captions on the home page), named by
+`aria-label` instead of a heading. Keep `width`/`height` and real alt texts on every image.
+
 **Landing page of the app** — in this order and nothing else: the hero stage, the feature list, the
-screenshot strip under the heading **"A look inside the app"** (TR **"Uygulamaya bir bakış"**;
+showcase of three screens (see below) under the heading **"A look inside the app"** (TR **"Uygulamaya bir bakış"**;
 `<h2 id="screens-heading" class="section-title">`), the notices, then the pill row. No
 sub-navigation, no privacy callout and no bottom link list on the landing page. The pill row:
 
@@ -120,7 +135,7 @@ section now in its place.
 
 App pages there use the same markup as Breastfeed Button's here: `section.stage.stage-hero` with
 `.stage-text` (icon, `h1.stage-title`, `.stage-tagline`, `.stage-summary`, store badges) and
-`.stage-screen`; `ul.feature-list`; `ul.shot-strip` (`tabindex="0"`, `aria-labelledby`); `.notice`; legal pages with `.legal-head`, `nav.toc`, `article.legal`; support with `section.faq` >
+`.stage-screen`; `ul.feature-list`; `ul.showcase`; `.notice`; legal pages with `.legal-head`, `nav.toc`, `article.legal`; support with `section.faq` >
 `.faq-item`. Store badges stay official and unmodified, with their clear space; App Store first, then Google
 Play. Set each badge image's height inline: the App Store SVG `style="height:48px"` (the base rule
 `img { height: auto }` otherwise draws it at its own 40 px), and the Play PNG so its visible artwork

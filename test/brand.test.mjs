@@ -8,7 +8,9 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { LANGS, designExport, loadConfig, renderSite, sitePages, validateConfig } from '../build.mjs';
+import { chromePath } from './badge-measure.mjs';
 import { pageContent } from './content-snapshot.mjs';
+import { measureOverflow } from './overflow-measure.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -345,7 +347,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.3\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.4\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -445,10 +447,12 @@ describe('home page', () => {
       assert.match(onandoff, /<img class="app-icon stage-icon" src="[^"]*img\/apps\/onandoff\.png" width="96" height="96" loading="lazy" decoding="async" alt="">/);
       const internal = lang === 'en' ? './breastfeed-button/' : `../${lang}/breastfeed-button/`;
       assert.ok(breastfeed.includes(`<p class="stage-more"><a class="button" href="${internal}">${TEXTS[lang].more}<span class="sr-only">: `), internal);
-      // Three screens each, in a list named after the app.
+      // Three screens each, in a showcase named after the app: figures without captions.
       for (const [body, name] of [[onandoff, 'On &amp; Off'], [breastfeed, BREASTFEED[lang]]]) {
-        assert.ok(body.includes(`<ul class="stage-shots" role="list" aria-label="${SCREENS_LABEL[lang](name)}">`), name);
-        assert.equal(body.split('class="stage-shots"')[1].match(/<img /g).length, 3, name);
+        assert.ok(body.includes(`<ul class="showcase" role="list" aria-label="${SCREENS_LABEL[lang](name)}">`), name);
+        const showcase = body.split('<ul class="showcase"')[1].split('</ul>')[0];
+        assert.equal(showcase.match(/<li><figure><img [^>]*><\/figure><\/li>/g)?.length, 3, name);
+        assert.doesNotMatch(showcase, /figcaption|tabindex/, name);
       }
     });
 
@@ -458,6 +462,7 @@ describe('home page', () => {
       const onandoff = lang === 'tr' ? 'tr' : 'en';
       assert.deepEqual(srcs, [
         `img/onandoff/${onandoff}/01-month.png`, `img/breastfeed-button/${lang}/01-home.png`,
+        // The first of each showcase is its main screen (the middle one on wide screens).
         ...['01-month', '02-hours', '05-templates'].map((name) => `img/onandoff/${onandoff}/${name}.png`),
         ...['01-home', '03-sleep', '06-widget'].map((name) => `img/breastfeed-button/${lang}/${name}.png`),
       ]);
@@ -485,7 +490,7 @@ describe('home page', () => {
       // The hero screens repeat stage screens, so they are hidden from screen readers there; the
       // stage screens carry the descriptions.
       assert.match(source, /<div class="home-screens" aria-hidden="true">/);
-      const stageAlts = [...source.matchAll(/<ul class="stage-shots"[\s\S]*?<\/ul>/g)].flatMap(([list]) => [...list.matchAll(/ alt="([^"]*)"/g)].map(([, alt]) => alt));
+      const stageAlts = [...source.matchAll(/<ul class="showcase"[\s\S]*?<\/ul>/g)].flatMap(([list]) => [...list.matchAll(/ alt="([^"]*)"/g)].map(([, alt]) => alt));
       assert.equal(stageAlts.length, 6);
       assert.ok(stageAlts.every((alt) => alt.length > 20), stageAlts.join(' | '));
       // Each screen's PNG has the size the tag gives (icons are drawn smaller than their file).
@@ -568,6 +573,23 @@ describe('URLs that must never break', () => {
 
   it('still builds every path of the baseline', () => {
     assert.deepEqual(baseline.paths.filter((path) => !site.has(path)), []);
+  });
+
+  it('never needs sideways scrolling: no page is wider than 320, 375, 768 or 1280 px, and nothing scrolls on the x axis', { timeout: 300000 }, async (t) => {
+    const chrome = chromePath();
+    if (chrome === null) {
+      t.skip('Chrome not found (set CHROME_PATH to measure)');
+      return;
+    }
+    const htmlPages = [...site.keys()].filter((path) => path.endsWith('.html')).sort();
+    const widths = [320, 375, 768, 1280];
+    const results = await measureOverflow(site, chrome, htmlPages, widths);
+    assert.equal(results.length, htmlPages.length * widths.length);
+    const wide = results.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth).map(({ page, width, scrollWidth }) => `${page} @${width}: ${scrollWidth}px`);
+    const scrollers = results.filter(({ scrollers: list }) => list.length).map(({ page, width, scrollers: list }) => `${page} @${width}: ${list.join(', ')}`);
+    assert.deepEqual(wide, []);
+    assert.deepEqual(scrollers, []);
+    for (const { clientWidth, width } of results) assert.equal(clientWidth, width);
   });
 
   it('keeps every id of the baseline on its page', () => {
@@ -797,10 +819,10 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.3.0, the On & Off accent set, the button, the badge rule, the trademark lines and the landing structure in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.4.0, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.3.0', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
-    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop/);
+    for (const value of ['qts-design 1.4.0', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });
 

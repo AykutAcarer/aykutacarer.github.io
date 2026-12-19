@@ -1,4 +1,4 @@
-# qts-design 1.3.0 — the Quiet Tap Studio design system
+# qts-design 1.4.0 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
@@ -9,7 +9,7 @@ sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`:
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.3.0`), with a short changelog under it. Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.4.0`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -70,10 +70,10 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | Social links | `.social-links` > `li` > `a.social-link` (footer) | icons only: the platforms' glyphs inline, 24 px, `fill="currentColor"`, `aria-hidden`, in 44 × 44 px targets; the accessible name is `aria-label` on the link; `rel="me noopener"` |
 | Button | `a.button` | solid, in `--app-accent`, pill shape |
 | Store badges | `.store-area` > `.store-badges` > `a.app-store-badge` / `a.play-badge` | official artwork, never altered; the clear space (a quarter of the badge height) is padding set by the build; nothing may enter it. Both visible badges are 48 px high, App Store first: the build sets each image's height inline (App Store 48 px, or `img { height: auto }` draws the SVG at its own 40 px), measures the Play PNG's transparent margin and sizes that image so its artwork is 48 px too, top and bottom level (Google: the same size or larger than other badges, at least 28 px). A test re-measures both in Chrome at 2x. The trademark lines of Apple and Google go once on the legal page (the Impressum), not under the badges |
-| Stage | `section.stage` (or `article.stage[data-app]`) > `.stage-text` + `.stage-shots` or `.stage-screen` | the app on its tint, with its edge on top; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
+| Stage | `section.stage` (or `article.stage[data-app]`) > `.stage-text` + `ul.showcase` or `.stage-screen` | the app on its tint, with its edge on top; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
 | Section heading | `h2.section-title` in a `.section` | large, tight |
 | Feature list | `ul.feature-list` > `li` > `h3` + `p` | dot-and-ring mark in the accent |
-| Screenshot strip | `ul.shot-strip[tabindex="0"][aria-labelledby]` | sideways scroll with snap, no script; focusable so the arrow keys scroll it; every image has alt text |
+| Showcase | `ul.showcase[role="list"][aria-labelledby or aria-label]` > `li` > `figure` > `img` (+ `figcaption`) | exactly three screens, static (no script, no animation), never scrolling sideways at any width. The first item is the main screen. From 768 px: one row, the main screen in the middle and in front, the side screens at 85 %, a little lower and partly behind it, soft shadow, phone-screen corners, no device frame. 480–767 px: one row of three equal screens, no overlap. Below 480 px: the main screen large and centred, the other two side by side under it. Images keep `width`/`height`, `loading="lazy"`, `decoding="async"` and real alt texts. Captions (`figcaption`, short) on an app's landing page; none on the home stages. Replaces the screenshot strip |
 | Callout | `.callout` | navy panel for the page's key promise (not on an app's landing page, whose hero and features already say it) |
 | Notice | `.notice` | outlined panel (not medical advice, drafts) |
 | Link row | `nav.app-links` > `ul` | an app's other pages at the end of a legal or support page |
@@ -85,7 +85,7 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 ## App landing page
 
 In this order, and nothing else: the hero stage (icon, name, tagline, summary, store badges, one
-screen), the feature list ("What it does"), the screenshot strip under the heading "A look inside the
+screen), the feature list ("What it does"), the showcase of three screens with captions under the heading "A look inside the
 app" ("Uygulamaya bir bakış", "Ein Blick in die App"; `id="screens-heading"`), the notices (not
 medical advice and the like), then the `nav.app-more` pill row. No sub-navigation and no privacy
 callout on the landing page: the hero and the features say it, the privacy pill links to the policy.
@@ -106,6 +106,8 @@ An id that a removed section carried moves to the section now in its place, so o
 - Links are underlined in running text (prose, panels, callouts); colour alone never marks a state.
   Only navigation lists (header, sub-navigation, footer), buttons and icon links drop the underline,
   and footer links show it again on hover and keyboard focus.
+- Nothing scrolls sideways: no page is wider than its viewport at 320, 375, 768 or 1280 px and no
+  element has `overflow-x: auto` or `scroll` (a test measures every page in Chrome).
 - Decorative images have `alt=""` (and `aria-hidden` where they repeat content); screenshots have
   real descriptions.
 - No external requests from pages: fonts, icons and images are local.

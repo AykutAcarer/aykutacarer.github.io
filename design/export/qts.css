@@ -1,10 +1,13 @@
-/*! qts-design 1.3.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.4.0 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
    Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
    a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
    to this file in fonts/figtree/.
 
    Changelog
+   1.4.0  Showcase (.showcase): three screens, static, never scrolling sideways, on app landing
+          pages (with captions) and home stages (without); replaces the screenshot strip
+          (.shot-strip) and the stage's screen list (.stage-shots).
    1.3.0  App landing page: hero, features, "A look inside the app", notices, then a row of pill
           links (.app-more, .pill-links, .pill) to the app's legal and help pages; no sub-navigation
           and no privacy callout there. The sub-navigation is for the sub-pages only, without the
@@ -808,7 +811,7 @@ a:hover {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   }
 
-  .stage:nth-of-type(even) .stage-shots {
+  .stage:nth-of-type(even) .showcase {
     order: -1;
   }
 }
@@ -856,22 +859,6 @@ h1.stage-title {
   margin-top: var(--s4);
 }
 
-/* Three screens; the middle one stands a little higher. */
-.stage-shots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.5rem, 1.6vw, 1.25rem);
-  align-items: end;
-  margin: 0;
-  padding: clamp(1rem, 3vw, 2rem) 0 0;
-  list-style: none;
-}
-
-.stage-shots li:nth-child(2) {
-  transform: translateY(calc(-1 * clamp(1rem, 3vw, 2rem)));
-}
-
-.stage-shots img,
 .stage-screen img {
   display: block;
   width: 100%;
@@ -963,45 +950,101 @@ h1.stage-title {
   color: var(--muted);
 }
 
-/* ---------- Screenshot strip: scrolls sideways, snaps, reachable by keyboard ---------- */
+/* ---------- Showcase: three screens, static, never wider than the page ---------- */
 
-/* The list itself takes focus (tabindex="0" in the markup), so arrow keys scroll it. */
-.shot-strip {
+/* Markup: ul.showcase > li > figure > img (+ figcaption on an app's landing page). The first screen
+   is the main one. Below 480 px it stands large and centred, the other two side by side under it;
+   from 480 px the three stand in one row, equal, the main one in the middle; from 768 px the side
+   screens are smaller (85 %), a little lower and partly behind the main one. No scrolling, no
+   script, no animation. */
+.showcase {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: clamp(10.5rem, 8rem + 12vw, 15rem);
-  gap: clamp(0.75rem, 2vw, 1.5rem);
-  margin: 0 -1.25rem;
-  padding: var(--s3) 1.25rem var(--s6);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5) var(--s4);
+  align-items: start;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-@media (min-width: 48rem) {
-  .shot-strip {
-    margin: 0 calc(-1 * var(--s6));
-    padding-inline: var(--s6);
-    scroll-padding-inline: var(--s6);
-  }
+.showcase > li:first-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(78%, 18rem);
 }
 
-.shot-strip li {
-  scroll-snap-align: start;
+.showcase figure {
+  margin: 0;
 }
 
-.shot-strip img {
+.showcase img {
   display: block;
   width: 100%;
   border-radius: var(--radius-screen);
   box-shadow: var(--shadow-screen);
 }
 
-.shot-strip:focus-visible {
-  outline-offset: -0.1875rem;
-  border-radius: var(--radius-lg);
+.showcase figcaption {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (min-width: 30rem) {
+  .showcase {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+
+  .showcase > li:first-child {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .showcase > li:nth-child(2) {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .showcase > li:nth-child(3) {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+@media (min-width: 48rem) {
+  .showcase {
+    column-gap: 0;
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .showcase > li:first-child {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Scaled from their inner top corner, then moved 9 % under the main screen and 7 % down: they
+     stay inside their own columns' outer edges, so nothing reaches past the showcase. */
+  .showcase > li:nth-child(2) {
+    transform-origin: right top;
+    transform: translate(9%, 7%) scale(0.85);
+  }
+
+  .showcase > li:nth-child(3) {
+    transform-origin: left top;
+    transform: translate(-9%, 7%) scale(0.85);
+  }
+
+  /* The side captions are drawn at 85 %: set them larger so they read at the same size. */
+  .showcase > li:not(:first-child) figcaption {
+    font-size: calc(var(--text-sm) / 0.85);
+  }
 }
 
 /* ---------- Band: one navy section across the page ---------- */

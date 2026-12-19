@@ -479,12 +479,14 @@ function heroScreens(apps, root, lang) {
 
 /**
  * One stage per app on the home page: icon, name, summary, a "Learn more" button and the store
- * badges, next to three screens of the app. Everything here is below the hero: lazy images.
+ * badges, next to three screens of the app (the showcase). Everything here is below the hero: lazy images.
  */
 function appStage(app, root, lang, ui, allBadges) {
   const name = escapeHtml(app.name[lang]);
+  // The showcase: the first screen is the main one (drawn in the middle on wide screens). No
+  // captions on the home page.
   const shots = app.screens.stage
-    .map((screen) => `<li>${screenImage(app, screen.file, root, lang, { alt: screen.alt[lang], lazy: true })}</li>`)
+    .map((screen) => `<li><figure>${screenImage(app, screen.file, root, lang, { alt: screen.alt[lang], lazy: true })}</figure></li>`)
     .join('\n');
   return (
     `<article class="stage" data-app="${app.slug}" aria-labelledby="app-${app.slug}">\n` +
@@ -496,7 +498,7 @@ function appStage(app, root, lang, ui, allBadges) {
     `<span class="sr-only">: ${name}</span></a></p>\n` +
     storeArea(app, lang, root, ui, allBadges, { lazy: true }) +
     `\n</div>\n` +
-    `<ul class="stage-shots" role="list" aria-label="${escapeHtml(ui.screens(app.name[lang]))}">\n${shots}\n</ul>\n` +
+    `<ul class="showcase" role="list" aria-label="${escapeHtml(ui.screens(app.name[lang]))}">\n${shots}\n</ul>\n` +
     `</article>`
   );
 }
