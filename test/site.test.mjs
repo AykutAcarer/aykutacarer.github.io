@@ -22,6 +22,7 @@ import {
   validateConfig,
   validateIdentity,
 } from '../build.mjs';
+import { chromePath, measureBadgeRow } from './badge-measure.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
@@ -423,11 +424,13 @@ describe('App Store badge', () => {
       const { width, height, pad } = appStoreBadgeLayout(lang);
       const badges = [
         ...source.matchAll(
-          /<a class="app-store-badge" style="([^"]*)" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" alt="([^"]*)"><\/a>/g,
+          /<a class="app-store-badge" style="([^"]*)" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" style="height:(\d+)px" alt="([^"]*)"><\/a>/g,
         ),
       ];
       assert.equal(badges.length, 1, lang);
-      const [, style, href, src, w, h, alt] = badges[0];
+      const [, style, href, src, w, h, css, alt] = badges[0];
+      // Drawn at 48 px: without the inline height, img { height: auto } shows the SVG at its own 40.
+      assert.equal(Number(css), height, lang);
       assert.equal(style, `padding:${pad}px;margin-left:-${pad}px`);
       assert.equal(href, APP_STORE_URL);
       assert.ok(src.endsWith(`img/badges/app-store-${lang}.svg`), src);
@@ -444,18 +447,20 @@ describe('App Store badge', () => {
     }
   });
 
-  it('adds Apple\'s trademark notice in the footer of the pages with the badge and nowhere else', () => {
-    const notices = Object.values(APPLE_LEGAL);
-    const withBadge = pages.filter(([, bytes]) => text(bytes).includes('class="app-store-badge"')).map(([path]) => path).sort();
-    const withNotice = pages.filter(([, bytes]) => notices.some((notice) => text(bytes).includes(notice))).map(([path]) => path).sort();
-    assert.deepEqual(withBadge, [...BADGE_PAGES].sort());
-    assert.deepEqual(withNotice, withBadge);
-    for (const lang of LANGS) {
-      const footer = html(`${routeFor(lang, 'breastfeed-button/')}index.html`).split('<footer')[1];
-      assert.ok(footer.includes(`<p class="store-legal">${APPLE_LEGAL[lang]}</p>`), lang);
-      // The home page shows On & Off's Google Play badge too, so both notices, Apple's first.
-      const home = html(`${routeFor(lang, '')}index.html`).split('<footer')[1];
-      assert.ok(home.includes(`<p class="store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
+  it('puts the trademark lines on the Impressum, in its German and its English part, and in no footer', () => {
+    const impressum = html('impressum/index.html');
+    assert.ok(impressum.includes(`<h2 id="marken">Marken</h2>\n<p class="trademarks" lang="en">${TRADEMARKS}</p>`));
+    const english = impressum.split('<section class="legal-notice"')[1].split('</section>')[0];
+    assert.ok(english.trimEnd().endsWith(`<h3 id="trademarks">Trademarks</h3>\n<p class="trademarks">${TRADEMARKS}</p>`));
+    assert.equal(impressum.split(TRADEMARKS).length - 1, 2);
+    for (const [path, source] of pages) {
+      const footer = source.split('<footer')[1];
+      assert.doesNotMatch(footer, /store-legal|trademark|Marke|ticari marka|Google LLC|Apple Inc\./, path);
+      // The lines themselves are nowhere else (app texts may still name the companies).
+      if (path !== 'impressum/index.html') {
+        assert.ok(![TRADEMARKS, ...Object.values(APPLE_LEGAL), ...Object.values(LEGAL)].some((line) => source.includes(line)), path);
+        assert.doesNotMatch(source, /are trademarks of|is a service mark of/, path);
+      }
     }
   });
 
@@ -473,6 +478,9 @@ describe('App Store badge', () => {
 });
 
 const PLAY_ID = 'com.breastfeedbutton.app';
+// Apple's and Google's lines, once on the website where its legal notices are (the Impressum).
+const TRADEMARKS = 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.';
+// The footer notices of earlier versions: they must not come back.
 const APPLE_LEGAL = {
   en: 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.',
   tr: 'Apple ve Apple logosu, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.’in hizmet markasıdır.',
@@ -498,7 +506,7 @@ describe('Google Play badge', () => {
     for (const [path, bytes] of pages) {
       if (homes.includes(path)) continue; // On & Off's card has its badge; checked below.
       assert.doesNotMatch(text(bytes), /play-badge|google-play-/, path);
-      assert.ok(!Object.values(LEGAL).some((notice) => text(bytes).includes(notice)), path);
+      assert.doesNotMatch(text(bytes), /store-legal/, path);
     }
     for (const lang of LANGS) {
       assert.doesNotMatch(homeCard(lang, 'breastfeed-button'), /play-badge|google-play-/, lang);
@@ -524,22 +532,39 @@ describe('Google Play badge', () => {
       assert.deepEqual([Number(w), Number(h)], [width, height]);
       assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den indirin', de: 'Jetzt bei Google Play' }[lang]);
       assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
-      // Both notices in one line, Apple's first like the badges.
-      assert.ok(source.includes(`<p class="store-legal">${APPLE_LEGAL[lang]} ${LEGAL[lang]}</p>`), lang);
+      // The trademark lines are on the Impressum, not under the badge.
+      assert.doesNotMatch(source, /store-legal/);
+      assert.ok(!Object.values({ ...APPLE_LEGAL, ...LEGAL }).some((notice) => source.includes(notice)), lang);
     }
   });
 
-  it('adds the trademark line only to pages that show the badge', () => {
+  it('adds no trademark line to the pages that show the badge (the Impressum has them)', () => {
     const withBadge = [...live]
       .filter(([path, bytes]) => path.endsWith('.html') && text(bytes).includes('class="play-badge"'))
       .map(([path]) => path)
       .sort();
-    const withLegal = [...live]
-      .filter(([path, bytes]) => path.endsWith('.html') && Object.values(LEGAL).some((notice) => text(bytes).includes(notice)))
-      .map(([path]) => path)
-      .sort();
     assert.deepEqual(withBadge, [...BADGE_PAGES].sort());
-    assert.deepEqual(withLegal, withBadge);
+    for (const path of withBadge) assert.doesNotMatch(text(live.get(path)), /are trademarks of|store-legal/, path);
+    assert.ok(text(live.get('impressum/index.html')).includes(TRADEMARKS));
+  });
+
+  it('draws both badges at the same visible height in Chrome at 2x (re-measured from the rendered pixels)', (t) => {
+    if (chromePath() === null) {
+      t.skip('Chrome not found (set CHROME_PATH to measure)');
+      return;
+    }
+    for (const lang of LANGS) {
+      const home = text(live.get(`${routeFor(lang, '')}index.html`));
+      const row = home.match(/<div class="store-badges">(?:(?!<\/div>)[\s\S])*class="play-badge"[\s\S]*?<\/div>/)[0]
+        .replaceAll('src="./', 'src="').replaceAll('src="../', 'src="');
+      const [apple, play] = measureBadgeRow(row, live, 2);
+      // App Store first, then Google Play.
+      assert.ok(apple.right < play.left, lang);
+      assert.ok(Math.abs(apple.height - play.height) <= 1, `${lang}: App Store ${apple.height}, Google Play ${play.height} device px`);
+      assert.ok(play.height >= apple.height, `${lang}: Google Play is never smaller`);
+      assert.ok(Math.abs(apple.top - play.top) <= 1 && Math.abs(apple.bottom - play.bottom) <= 1, `${lang}: same top and bottom lines`);
+      assert.ok(apple.height >= 2 * 40, lang); // Apple: at least 40 px on screen
+    }
   });
 
   it('ships the badge files unmodified (646 × 250 PNG from the generator)', () => {

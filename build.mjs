@@ -288,8 +288,6 @@ const UI = {
     learnMore: 'Learn more',
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
-    appleLegal: 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.',
-    playLegal: 'Google Play and the Google Play logo are trademarks of Google LLC.',
     appLinks: (name) => `${name}: more information`,
     breadcrumb: 'Breadcrumb',
   },
@@ -310,8 +308,6 @@ const UI = {
     learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
     badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
-    appleLegal: 'Apple ve Apple logosu, Apple Inc.’in ABD’de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.’in hizmet markasıdır.',
-    playLegal: "Google Play ve Google Play logosu, Google LLC'nin ticari markalarıdır.",
     appLinks: (name) => `${name}: daha fazla bilgi`,
     breadcrumb: 'Konum',
   },
@@ -332,8 +328,6 @@ const UI = {
     learnMore: 'Mehr erfahren',
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
-    appleLegal: 'Apple und das Apple Logo sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc.',
-    playLegal: 'Google Play und das Google Play-Logo sind Marken von Google LLC.',
     appLinks: (name) => `${name}: weitere Informationen`,
     breadcrumb: 'Pfad',
   },
@@ -545,12 +539,13 @@ const PLAY_BADGE = {
 };
 
 /**
- * Size of a PNG and the transparent margin around its visible pixels (alpha above 0), in file
- * pixels. Reads 8-bit, non-interlaced PNGs of every colour type (palette with tRNS included).
+ * Decodes an 8-bit, non-interlaced PNG of any colour type (palette with tRNS included) without
+ * dependencies. Returns its size and pixel(x, y) as [red, green, blue, alpha].
  */
-export function pngOpaqueBounds(png) {
+export function decodePng(png) {
   let offset = 8;
   let header;
+  let palette;
   let transparency;
   const data = [];
   while (offset < png.length) {
@@ -560,19 +555,18 @@ export function pngOpaqueBounds(png) {
     if (type === 'IHDR') {
       header = { width: chunk.readUInt32BE(0), height: chunk.readUInt32BE(4), depth: chunk[8], colour: chunk[9], interlace: chunk[12] };
     }
+    if (type === 'PLTE') palette = chunk;
     if (type === 'tRNS') transparency = chunk;
     if (type === 'IDAT') data.push(chunk);
     offset += 12 + length;
   }
   const { width, height, depth, colour, interlace } = header;
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colour];
-  if (depth !== 8 || interlace !== 0 || channels === undefined) throw new Error('Unsupported PNG for measuring.');
+  if (depth !== 8 || interlace !== 0 || channels === undefined) throw new Error('Unsupported PNG.');
   const raw = inflateSync(Buffer.concat(data));
   const stride = width * channels;
-  const alpha = (line, x) =>
-    colour === 6 ? line[x * 4 + 3] : colour === 4 ? line[x * 2 + 1] : colour === 3 ? (transparency?.[line[x]] ?? 255) : 255;
+  const rows = [];
   let previous = Buffer.alloc(stride);
-  let [top, bottom, left, right] = [height, -1, width, -1];
   for (let y = 0; y < height; y += 1) {
     const filter = raw[y * (stride + 1)];
     const line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
@@ -584,14 +578,37 @@ export function pngOpaqueBounds(png) {
       const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
       line[i] = (line[i] + [0, a, b, (a + b) >> 1, paeth][filter]) & 255;
     }
-    for (let x = 0; x < width; x += 1) {
-      if (alpha(line, x) > 0) {
-        [top, bottom, left, right] = [Math.min(top, y), Math.max(bottom, y), Math.min(left, x), Math.max(right, x)];
-      }
-    }
+    rows.push(line);
     previous = line;
   }
-  return { width, height, top, bottom: height - 1 - bottom, left, right: width - 1 - right };
+  const pixel = (x, y) => {
+    const line = rows[y];
+    if (colour === 6) return [...line.subarray(x * 4, x * 4 + 4)];
+    if (colour === 2) return [line[x * 3], line[x * 3 + 1], line[x * 3 + 2], 255];
+    if (colour === 4) return [line[x * 2], line[x * 2], line[x * 2], line[x * 2 + 1]];
+    if (colour === 0) return [line[x], line[x], line[x], 255];
+    const index = line[x];
+    return [palette[index * 3], palette[index * 3 + 1], palette[index * 3 + 2], transparency?.[index] ?? 255];
+  };
+  return { width, height, pixel };
+}
+
+/** The bounding box of the pixels for which keep(pixel) holds: margins from each edge, in pixels. */
+export function pixelBounds({ width, height, pixel }, keep, area = { x: 0, y: 0, width, height }) {
+  let [top, bottom, left, right] = [Infinity, -1, Infinity, -1];
+  for (let y = area.y; y < area.y + area.height; y += 1) {
+    for (let x = area.x; x < area.x + area.width; x += 1) {
+      if (keep(pixel(x, y))) [top, bottom, left, right] = [Math.min(top, y), Math.max(bottom, y), Math.min(left, x), Math.max(right, x)];
+    }
+  }
+  return { top, bottom, left, right, height: bottom - top + 1, width: right - left + 1 };
+}
+
+/** Size of a PNG and the transparent margin around its visible pixels (alpha above 0), in file pixels. */
+export function pngOpaqueBounds(png) {
+  const image = decodePng(png);
+  const box = pixelBounds(image, (rgba) => rgba[3] > 0);
+  return { width: image.width, height: image.height, top: box.top, bottom: image.height - 1 - box.bottom, left: box.left, right: image.width - 1 - box.right };
 }
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -663,7 +680,10 @@ const APP_STORE_BADGE = {
  */
 export const APP_STORE_BADGE_HEIGHT = 48;
 
-/** Size of the badge image and the padding that gives it its clear space on every side. */
+/**
+ * Size of the badge image and the padding that gives it its clear space on every side. The height is
+ * also set inline: the base rule img { height: auto } would otherwise draw the SVG at its own 40 px.
+ */
 export function appStoreBadgeLayout(lang) {
   const badge = APP_STORE_BADGE[lang];
   return {
@@ -677,7 +697,7 @@ export function appStoreBadgeLayout(lang) {
 function appStoreBadge(url, lang, root, ui, lazy) {
   const { file, width, height, pad } = appStoreBadgeLayout(lang);
   const img =
-    `<img src="${root}${file}" width="${width}" height="${height}" ${lazyAttributes(lazy)}` +
+    `<img src="${root}${file}" width="${width}" height="${height}" style="height:${height}px" ${lazyAttributes(lazy)}` +
     `alt="${escapeHtml(ui.badgeAlt.appStore)}">`;
   // The negative margin cancels the clear space at the start edge, so the badge lines up with the text.
   const style = `padding:${pad}px;margin-left:-${pad}px`;
@@ -812,16 +832,6 @@ function renderPage(page, config, identity, options) {
   const appList = content.includes('{{appList}}')
     ? config.apps.map((app) => appStage(app, root, page.lang, ui, options.allBadges)).join('\n')
     : '';
-  // Each store's trademark notice goes with every page that shows its badge, Apple's first like
-  // the badges (Apple's Marketing Guidelines, Legal Requirements: Credit Lines).
-  const badges = stores + appList;
-  const notices = [
-    badges.includes('class="app-store-badge"') ? ui.appleLegal : null,
-    badges.includes('class="play-badge"') ? ui.playLegal : null,
-  ].filter((notice) => notice !== null);
-  const storeLegal = notices.length > 0
-    ? `<p class="store-legal">${escapeHtml(notices.join(' '))}</p>`
-    : '';
   const shell = !page.app;
   return fill(layout, identity, {
     root,
@@ -857,7 +867,6 @@ function renderPage(page, config, identity, options) {
     footerTagline: escapeHtml(config.tagline[page.uiLang]),
     footerApps: footerApps(config, root, page.uiLang),
     footerSocial: socialItems(config, page.uiLang),
-    backToTop: escapeHtml(ui.backToTop),
     runBy: escapeHtml(ui.runBy(config.owner)),
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
     breadcrumbLabel: ui.breadcrumb,
@@ -871,7 +880,10 @@ function renderPage(page, config, identity, options) {
     appNav: appNav(page, root, ui),
     stylesheets: stylesheets(page, root),
     storeArea: stores,
-    storeLegal,
+    toTop:
+      `<a class="to-top" href="#top" lang="${page.uiLang}" aria-label="${escapeHtml(ui.backToTop)}">` +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></a>',
     appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
     impressumHref: `${root}impressum/`,
     toc: tableOfContents(content),

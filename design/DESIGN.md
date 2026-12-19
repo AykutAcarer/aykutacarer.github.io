@@ -1,4 +1,4 @@
-# qts-design 1.1.0 — the Quiet Tap Studio design system
+# qts-design 1.2.0 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
@@ -9,7 +9,7 @@ sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`:
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.1.0`), with a short changelog under it. Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.2.0`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -64,10 +64,11 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | --- | --- | --- |
 | Header | `partials/header.html` | studio mark and name, language switch (44 px targets, current underlined) |
 | App sub-navigation | `partials/app-nav.html` | app icon and name, Overview · Privacy · Terms · Support; the current page has `aria-current="page"`, bold text and an accent bar |
-| Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); bottom bar with © on the left and "Back to top" (`#top`, the header's id) on the right, store notices under it; no language list (the header has the switch) |
+| Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); links without underline, underlined on hover and keyboard focus; bottom bar with the © line only; no language list (the header has the switch); no store notices (they go on the legal page, see below) |
+| Back to top | `a.to-top[href="#top"][aria-label]` after the footer, with an inline up-arrow (stroke 2, round caps) | floating, fixed bottom right (16 px, safe-area aware), round 44 px; the page surface at 70 % with a blur behind it (solid where backdrop-filter is missing), a 1 px border in the arrow's colour at 25 %, a soft shadow; shown after about one screen of scrolling where CSS scroll-driven animations exist (always shown elsewhere; with reduced motion it appears without a fade); the footer keeps room for it on narrow screens |
 | Social links | `.social-links` > `li` > `a.social-link` (footer) | icons only: the platforms' glyphs inline, 24 px, `fill="currentColor"`, `aria-hidden`, in 44 × 44 px targets; the accessible name is `aria-label` on the link; `rel="me noopener"` |
 | Button | `a.button` | solid, in `--app-accent`, pill shape |
-| Store badges | `.store-area` > `.store-badges` > `a.app-store-badge` / `a.play-badge` | official artwork, never altered; the clear space (a quarter of the badge height) is padding set by the build; nothing may enter it. Both visible badges are 48 px high: the build measures the Play PNG's transparent margin and sizes the image so its artwork matches the App Store badge, top and bottom level (Google: the same size or larger than other badges, at least 28 px) |
+| Store badges | `.store-area` > `.store-badges` > `a.app-store-badge` / `a.play-badge` | official artwork, never altered; the clear space (a quarter of the badge height) is padding set by the build; nothing may enter it. Both visible badges are 48 px high, App Store first: the build sets each image's height inline (App Store 48 px, or `img { height: auto }` draws the SVG at its own 40 px), measures the Play PNG's transparent margin and sizes that image so its artwork is 48 px too, top and bottom level (Google: the same size or larger than other badges, at least 28 px). A test re-measures both in Chrome at 2x. The trademark lines of Apple and Google go once on the legal page (the Impressum), not under the badges |
 | Stage | `section.stage` (or `article.stage[data-app]`) > `.stage-text` + `.stage-shots` or `.stage-screen` | the app on its tint, with its edge on top; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
 | Section heading | `h2.section-title` in a `.section` | large, tight |
 | Feature list | `ul.feature-list` > `li` > `h3` + `p` | dot-and-ring mark in the accent |
@@ -91,7 +92,9 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 - Targets: links and buttons in navigation, footer and lists are at least 44 × 44 px.
 - Motion: no animation is needed to use anything; `prefers-reduced-motion: reduce` switches off
   transitions and smooth scrolling.
-- Links are underlined in running text; colour alone never marks a state.
+- Links are underlined in running text (prose, panels, callouts); colour alone never marks a state.
+  Only navigation lists (header, sub-navigation, footer), buttons and icon links drop the underline,
+  and footer links show it again on hover and keyboard focus.
 - Decorative images have `alt=""` (and `aria-hidden` where they repeat content); screenshots have
   real descriptions.
 - No external requests from pages: fonts, icons and images are local.

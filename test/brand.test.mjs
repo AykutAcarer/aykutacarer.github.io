@@ -181,19 +181,50 @@ describe('header and footer', () => {
     }
   });
 
-  it('ends every footer with a bottom bar: the © line and "Back to top", then the store notices; no language links', () => {
-    const BACK = { en: 'Back to top', tr: 'Başa dön', de: 'Nach oben' };
+  it('ends every footer with a bottom bar of the © line alone: no language links, no store notices', () => {
     for (const [path, source] of pages) {
       const footer = footerOf(source);
       const bar = footer.split('<div class="footer-bar">')[1]?.split('</div>')[0];
       assert.ok(bar, path);
-      assert.equal(bar, `\n<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>\n<p class="back-to-top"><a href="#top">${BACK[uiLangOf(path, source)]}</a></p>\n`, path);
-      // The header is the target of "Back to top" and keeps the one language switch.
+      assert.equal(bar, `\n<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>\n`, path);
       assert.match(source, /<header class="site-header" id="top"/, path);
-      assert.doesNotMatch(footer, /lang-switch|footer-langs|hreflang/, path);
+      assert.doesNotMatch(footer, /lang-switch|footer-langs|hreflang|store-legal|back-to-top/, path);
       assert.equal(source.match(/<nav class="lang-switch"/g)?.length ?? 0, ['impressum/index.html', '404.html'].includes(path) ? 0 : 1, path);
-      const notice = footer.indexOf('<p class="store-legal">');
-      if (notice >= 0) assert.ok(notice > footer.indexOf('<div class="footer-bar">'), path);
+    }
+  });
+
+  it('has the floating "Back to top" arrow on every page: a link to #top named in the language, no visible text', () => {
+    const BACK = { en: 'Back to top', tr: 'Başa dön', de: 'Nach oben' };
+    for (const [path, source] of pages) {
+      const lang = uiLangOf(path, source);
+      const links = source.match(/<a class="to-top"[^>]*>[\s\S]*?<\/a>/g);
+      assert.equal(links?.length, 1, path);
+      const [link] = links;
+      assert.ok(link.startsWith(`<a class="to-top" href="#top" lang="${lang}" aria-label="${BACK[lang]}">`), path);
+      assert.match(link, /<svg viewBox="0 0 24 24"[^>]* fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">/, path);
+      assert.equal(link.replace(/<[^>]+>/g, '').trim(), '', path);
+      // After the footer, outside main.
+      assert.ok(source.indexOf(link) > source.indexOf('</footer>'), path);
+    }
+    const css = text(site.get('qts.css'));
+    const rule = css.match(/\n\.to-top \{[^}]*\}/)[0];
+    for (const declaration of ['position: fixed;', 'right: max(1rem, env(safe-area-inset-right));', 'bottom: max(1rem, env(safe-area-inset-bottom));', 'width: var(--target);', 'height: var(--target);', 'border-radius: 50%;', 'border: 1px solid color-mix(in srgb, currentColor 25%, transparent);', 'color: var(--text);', 'background: var(--surface);']) {
+      assert.ok(rule.includes(declaration), declaration);
+    }
+    assert.match(css, /@supports \(backdrop-filter: blur\(1px\)\)[^{]*\{\s*\.to-top \{[^}]*color-mix\(in srgb, var\(--surface\) 70%, transparent\);[^}]*backdrop-filter: blur\(10px\);/);
+    assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*\.to-top \{[^}]*animation-timeline: scroll\(root\);[^}]*animation-range: 0 100vh;/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.to-top \{\s*animation-name: to-top-show;/);
+  });
+
+  it('shows footer links without underline, underlined on hover and keyboard focus; links in running text keep it', () => {
+    const css = text(site.get('qts.css'));
+    assert.match(css, /\n\.site-footer a \{[^}]*text-decoration: none;/);
+    assert.match(css, /\n\.site-footer a:hover,\n\.site-footer a:focus-visible \{\s*text-decoration: underline;/);
+    // The base rule underlines every other link; only navigation, buttons and the footer opt out.
+    assert.match(css, /\na \{\n  color: var\(--link\);\n  text-decoration-thickness/);
+    for (const selector of ['.prose', '.legal', '.in-short', '.faq', '.notice', '.callout']) {
+      const rules = [...css.matchAll(/\n([^{}\n]+)\{([^}]*)\}/g)].filter(([, sel, body]) => sel.includes(selector) && /(^|,)\s*[^,]*\ba\b[^,]*$/.test(sel.trim()) && body.includes('text-decoration: none'));
+      assert.deepEqual(rules.map(([, sel]) => sel.trim()), [], selector);
     }
   });
 
@@ -245,7 +276,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.1\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.2\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -657,6 +688,20 @@ describe('app accents (WCAG AA in light and dark)', () => {
     });
   }
 
+  for (const scheme of ['light', 'dark']) {
+    it(`keep the "Back to top" arrow at AA on its translucent button over any page in ${scheme} mode`, () => {
+      const over = (fg, bg, alpha) => `#${[1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+      for (const set of [shell[scheme], accentSet('breastfeed-button', scheme)]) {
+        // The surface at 70 % over the worst content behind it: white, black, the navy band.
+        for (const under of ['#FFFFFF', '#000000', set.band]) {
+          const background = over(set.surface, under, 0.7);
+          const ratio = contrast(set.text, background);
+          assert.ok(ratio >= 4.5, `text on ${background}: ${ratio.toFixed(2)}`);
+        }
+      }
+    });
+  }
+
   it('never sets accent-coloured text on the tint', () => {
     for (const rule of css.split('}')) {
       if (/background:\s*var\(--app-tint\)/.test(rule)) assert.doesNotMatch(rule, /(^|[^-])color:\s*var\(--app-accent\)/, rule);
@@ -683,10 +728,10 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.1.0 and the On & Off accent set in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.2.0, the On & Off accent set, the button, the badge rule and the trademark lines in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.1.0', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
-    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name/);
+    for (const value of ['qts-design 1.2.0', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });
 

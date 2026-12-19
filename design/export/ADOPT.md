@@ -1,4 +1,4 @@
-# Adopting qts-design 1.1.0 in onandoff-site
+# Adopting qts-design 1.2.0 in onandoff-site
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the
@@ -64,8 +64,6 @@ with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); 
 | `{{followLabel}}` | Follow | Takip et |
 | `{{footerSocial}}` | four icon links, see below | the same, Turkish accessible names |
 | `{{year}}`, `{{owner}}` | the year, the owner as on the studio site | |
-| `{{backToTop}}` | Back to top (links to `#top`, the header's id) | Başa dön |
-| `{{storeLegal}}` | `<p class="store-legal">…</p>` with the Apple and Google trademark notices, only on pages that show the badges | Turkish notices |
 | `{{uiLang}}`, `{{root}}` | `en`, `/` | `tr`, `/` |
 
 Each `{{footerSocial}}` item (exact URLs; one per platform, in this order: Instagram, TikTok, X, Facebook):
@@ -82,13 +80,29 @@ Each `{{footerSocial}}` item (exact URLs; one per platform, in this order: Insta
 - Icons only: no visible platform name. Copy the `path` data exactly; never redraw or recolour a
   glyph (it takes `currentColor`).
 
+After the footer, on every page, the floating "Back to top" button (`#top` is the header's id):
+
+```html
+<a class="to-top" href="#top" lang="en" aria-label="Back to top"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></a>
+```
+
+(Turkish pages: `lang="tr" aria-label="Başa dön"`.) No visible text; `qts.css` places, styles and
+reveals it. Footer links have no underline at rest (`qts.css`); do not add underlines there.
+
+**Trademark lines** — not in the footer. Put them once on the site's legal page (where its legal
+notices are, e.g. its Impressum or legal notice), under a heading "Trademarks", exactly:
+
+> Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.
+
 ## 4. Components to use
 
 App pages there use the same markup as Breastfeed Button's here: `section.stage.stage-hero` with
 `.stage-text` (icon, `h1.stage-title`, `.stage-tagline`, `.stage-summary`, store badges) and
 `.stage-screen`; `ul.feature-list`; `ul.shot-strip` (`tabindex="0"`, `aria-labelledby`); `.callout`;
 `.notice`; legal pages with `.legal-head`, `nav.toc`, `article.legal`; support with `section.faq` >
-`.faq-item`. Store badges stay official and unmodified, with their clear space; where the App Store
-and Google Play badges stand together, size the Play image so its visible artwork is as high as the
-App Store badge (48 px), measured from the PNG's transparent margin, as the studio's build does
-(`playBadgeLayout` in `build.mjs`).
+`.faq-item`. Store badges stay official and unmodified, with their clear space; App Store first, then Google
+Play. Set each badge image's height inline: the App Store SVG `style="height:48px"` (the base rule
+`img { height: auto }` otherwise draws it at its own 40 px), and the Play PNG so its visible artwork
+is 48 px too, from the PNG's measured transparent margin (EN file: 71.43 px high, TR/DE files:
+62.5 px), as the studio's build does (`appStoreBadgeLayout`, `playBadgeLayout` in `build.mjs`);
+Google's badge must never look smaller than Apple's.

@@ -1,10 +1,15 @@
-/*! qts-design 1.1.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.2.0 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
    Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
    a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
    to this file in fonts/figtree/.
 
    Changelog
+   1.2.0  Footer links without underline (underlined on hover and keyboard focus); no store notices
+          in the footer (the trademark lines belong on the legal page); "Back to top" is a floating,
+          translucent arrow button (.to-top) shown after one screen of scrolling where CSS
+          scroll-driven animations exist; both store badges drawn at the same height (the build sets
+          each badge image's height inline); .prose h3.
    1.1.0  Accent sets per app in this file ([data-app]), with --app-edge (the stage's top border in
           dark mode); Breastfeed Button pink, On & Off teal stage. Hero and section backgrounds
           (--bg-hero, --bg-section) and the ring motif (--ring-opacity). Footer: icon-only social
@@ -470,6 +475,13 @@ a:hover {
   padding-bottom: var(--s6);
 }
 
+/* Narrow screens: room under the last line for the floating "Back to top" button. */
+@media (max-width: 59.99rem) {
+  .footer-inner {
+    padding-bottom: calc(var(--target) + 2.5rem);
+  }
+}
+
 .footer-cols {
   display: grid;
   gap: var(--s6);
@@ -503,11 +515,21 @@ a:hover {
   list-style: none;
 }
 
+/* Footer links are navigation lists: no underline at rest, underlined on hover and keyboard focus.
+   (Links in running text elsewhere keep their underline.) */
 .site-footer a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
   color: var(--band-text);
+  text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
 }
 
 .site-footer :focus-visible {
@@ -523,11 +545,6 @@ a:hover {
   font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.01em;
-  text-decoration: none;
-}
-
-.footer-name a:hover {
-  text-decoration: underline;
 }
 
 .footer-mark {
@@ -546,44 +563,102 @@ a:hover {
   margin: 0;
 }
 
-/* The bottom bar: copyright on the left, "Back to top" on the right. */
+/* The bottom bar: the copyright line. */
 .footer-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2) var(--s6);
   margin-top: var(--s7);
-  padding-top: var(--s3);
+  padding-top: var(--s4);
   border-top: 1px solid var(--band-line);
 }
 
-.copyright,
-.back-to-top {
+.copyright {
   margin: 0;
 }
 
-.back-to-top a {
-  font-weight: 600;
+/* ---------- Back to top: a floating, translucent arrow button ---------- */
+
+/* A link to #top (the header). Round, 44 px, the page surface at 70 % with a blur behind it where
+   backdrop-filter exists (solid surface elsewhere), a hairline in the arrow's colour. */
+.to-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 18px -8px var(--shadow);
+  color: var(--text);
 }
 
-@media (max-width: 37.49rem) {
-  .footer-bar {
-    flex-direction: column;
-    text-align: center;
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .to-top {
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
 }
 
-/* Trademark notices of Apple and Google, only on pages that show their badges. */
-.store-legal {
-  max-width: 80ch;
-  margin: var(--s4) 0 0;
-  font-size: var(--text-xs);
+.to-top:hover {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 
-@media (max-width: 37.49rem) {
-  .store-legal {
-    text-align: center;
+.to-top:focus-visible {
+  outline-offset: 0.1875rem;
+  border-radius: 50%;
+}
+
+.to-top svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Shown once the page has scrolled about one screen, where CSS scroll-driven animations exist;
+   elsewhere always shown. Hidden, it cannot be focused either. */
+@supports (animation-timeline: scroll()) {
+  .to-top {
+    animation: to-top-in linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+
+  @keyframes to-top-in {
+    0%,
+    80% {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    100% {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+
+  /* Reduced motion: no fade, it simply appears. */
+  @media (prefers-reduced-motion: reduce) {
+    .to-top {
+      animation-name: to-top-show;
+      animation-duration: auto !important;
+    }
+
+    @keyframes to-top-show {
+      0%,
+      89.99% {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      90%,
+      100% {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
   }
 }
 
@@ -665,8 +740,9 @@ a:hover {
   max-width: none;
 }
 
-/* Keep the exact proportions of the artwork; the width attribute is rounded (the Play image's exact
-   height is set inline by the build, so its visible badge is as high as the App Store badge). */
+/* Keep the exact proportions of the artwork; the width attribute is rounded. The build sets each
+   image's height inline (App Store 48 px; Google Play so that its visible artwork is 48 px too), as
+   the base rule img { height: auto } would otherwise draw the SVG at its own 40 px. */
 .app-store-badge img,
 .play-badge img {
   width: auto;
@@ -1121,6 +1197,12 @@ h1.stage-title {
 .prose h2 {
   margin-top: var(--s6);
   font-size: var(--text-xl);
+}
+
+.prose h3 {
+  margin: var(--s5) 0 var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
 /* Sub-headings (On iPhone, On Android) in the app's accent: 4.5:1 or more on the page. */
