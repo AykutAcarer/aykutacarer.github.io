@@ -48,7 +48,7 @@ const html = (path) => text(site.get(path));
 
 /** The stage of an app on the home page of a language. */
 const homeCard = (lang, slug) =>
-  html(`${lang === 'en' ? '' : `${lang}/`}index.html`).match(new RegExp(`<article class="app-stage" data-app="${slug}"[\\s\\S]*?</article>`))?.[0];
+  html(`${lang === 'en' ? '' : `${lang}/`}index.html`).match(new RegExp(`<article class="stage" data-app="${slug}"[\\s\\S]*?</article>`))?.[0];
 const LEARN_MORE = { en: 'Learn more', tr: 'Daha fazla bilgi', de: 'Mehr erfahren' };
 // Pages with store badges: the Breastfeed Button pages and the home pages (app stages).
 const BADGE_PAGES = [
@@ -606,11 +606,12 @@ describe('app page', () => {
 
     it(`(${lang}) shows six iPhone screenshots with their alt texts, after the feature list`, () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      assert.ok(source.indexOf('class="features"') < source.indexOf('class="screens"'));
-      assert.ok(source.indexOf('class="screens"') < source.indexOf('class="private"'));
-      // The row scrolls sideways on narrow screens: keyboard users must be able to reach it.
-      assert.match(source, /<ul class="phone-list" role="list" tabindex="0" aria-labelledby="screens-heading">/);
-      const images = [...source.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
+      const order = ['features-heading', 'screens-heading', 'private-heading'].map((id) => source.indexOf(`aria-labelledby="${id}"`));
+      assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
+      // The strip scrolls sideways: keyboard users must be able to reach it.
+      assert.match(source, /<ul class="shot-strip" role="list" tabindex="0" aria-labelledby="screens-heading">/);
+      const strip = source.split('<ul class="shot-strip"')[1].split('</ul>')[0];
+      const images = [...strip.matchAll(/<img src="([^"]*img\/breastfeed-button\/[^"]*)"([^>]*)>/g)];
       assert.deepEqual(
         images.map(([, src]) => src.replace(/^.*img\//, 'img/')),
         SCREENS.map((name) => `img/breastfeed-button/${lang}/${name}.png`),

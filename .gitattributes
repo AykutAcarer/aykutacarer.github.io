@@ -1,2 +1,5 @@
 src/img/badges/app-store-*.svg -text
 docs/img/badges/app-store-*.svg -text
+src/img/social/*.svg -text
+docs/img/social/*.svg -text
+design/export/img/social/*.svg -text

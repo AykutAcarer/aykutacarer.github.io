@@ -90,7 +90,7 @@ const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 
 // Theme colour of the browser UI on the studio's own pages: [light, dark]. An app with its own theme
 // brings its colours in site.config.json (themeColor).
-const SHELL_THEME_COLOR = ['#F7F3EC', '#121821'];
+const SHELL_THEME_COLOR = ['#FBF8F3', '#101A29'];
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 export function escapeHtml(value) {
@@ -136,6 +136,7 @@ export const isPlayStoreUrl = (value) => {
 
 const STORE_URL_CHECK = { appStore: isAppStoreUrl, googlePlay: isPlayStoreUrl };
 
+const SOCIAL_ICON = /^[a-z0-9-]+$/;
 const SCREEN_FOLDER = /^img\/[a-z0-9-]+(\/[a-z0-9-]+)*$/;
 const SCREEN_FILE = /^[a-z0-9-]+$/;
 /** Screens shown on the home page: three on the app's stage, one of them also in the hero. */
@@ -195,6 +196,12 @@ export function validateConfig(config) {
     config.social.forEach((link, index) => {
       if (typeof link?.name !== 'string' || link.name.trim() === '') problems.push(`social[${index}].name is missing.`);
       if (safeUrl(link?.url) === null) problems.push(`social[${index}].url must be an https link.`);
+      if (!SOCIAL_ICON.test(link?.icon ?? '')) problems.push(`social[${index}].icon must name a file of src/img/social/, like "instagram".`);
+      for (const lang of LANGS) {
+        if (typeof link?.label?.[lang] !== 'string' || !link.label[lang].includes(link?.name ?? '\0')) {
+          problems.push(`social[${index}].label.${lang} must be the link's accessible name and contain "${link?.name}".`);
+        }
+      }
     });
   }
   if (!Array.isArray(config.apps) || config.apps.length === 0) {
@@ -274,6 +281,7 @@ const UI = {
     apps: 'Apps',
     studio: 'Studio',
     screens: (name) => `${name} screens`,
+    appNav: { index: 'Overview', privacy: 'Privacy', terms: 'Terms', support: 'Support' },
     runBy: (owner) => `Quiet Tap Studio is run by ${owner}.`,
     learnMore: 'Learn more',
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
@@ -294,6 +302,7 @@ const UI = {
     apps: 'Uygulamalar',
     studio: 'Stüdyo',
     screens: (name) => `${name} ekranları`,
+    appNav: { index: 'Genel bakış', privacy: 'Gizlilik', terms: 'Şartlar', support: 'Destek' },
     runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
     learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
@@ -314,6 +323,7 @@ const UI = {
     apps: 'Apps',
     studio: 'Studio',
     screens: (name) => `Bildschirme von ${name}`,
+    appNav: { index: 'Übersicht', privacy: 'Datenschutz', terms: 'Nutzungsbedingungen', support: 'Support' },
     runBy: (owner) => `Quiet Tap Studio wird von ${owner} betrieben.`,
     learnMore: 'Mehr erfahren',
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
@@ -484,10 +494,10 @@ function appStage(app, root, lang, ui, allBadges) {
     .map((screen) => `<li>${screenImage(app, screen.file, root, lang, { alt: screen.alt[lang], lazy: true })}</li>`)
     .join('\n');
   return (
-    `<article class="app-stage" data-app="${app.slug}" aria-labelledby="app-${app.slug}">\n` +
+    `<article class="stage" data-app="${app.slug}" aria-labelledby="app-${app.slug}">\n` +
     `<div class="stage-text">\n` +
-    `<img class="app-icon" src="${root}${app.icon}" width="96" height="96" loading="lazy" decoding="async" alt="">\n` +
-    `<h3 id="app-${app.slug}">${name}</h3>\n` +
+    `<img class="app-icon stage-icon" src="${root}${app.icon}" width="96" height="96" loading="lazy" decoding="async" alt="">\n` +
+    `<h3 class="stage-title" id="app-${app.slug}">${name}</h3>\n` +
     `<p class="stage-summary">${escapeHtml(app.summary[lang])}</p>\n` +
     `<p class="stage-more"><a class="button" href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(ui.learnMore)}` +
     `<span class="sr-only">: ${name}</span></a></p>\n` +
@@ -505,11 +515,28 @@ function footerApps(config, root, lang) {
     .join('\n');
 }
 
-/** The studio's social profiles as links; rel="me" ties each profile to this site. */
-function socialLinks(config, separator) {
+/**
+ * A platform's glyph from src/img/social/<icon>.svg (Simple Icons, unmodified files), inlined so it
+ * takes the text colour. Decorative: the link carries the name.
+ */
+export function socialIcon(icon) {
+  const svg = readSrc(`img/social/${icon}.svg`);
+  const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1];
+  const paths = [...svg.matchAll(/<path d="([^"]+)"\/>/g)].map(([, d]) => `<path d="${d}"/>`);
+  if (!viewBox || paths.length === 0) throw new Error(`Not a Simple Icons glyph: src/img/social/${icon}.svg`);
+  return `<svg viewBox="${viewBox}" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">${paths.join('')}</svg>`;
+}
+
+/**
+ * The studio's social profiles: the glyph and the platform's name, the accessible name in the page's
+ * language on the link ("Quiet Tap Studio on Instagram"); rel="me" ties each profile to this site.
+ */
+function socialItems(config, lang, className) {
   return config.social
-    .map(({ name, url }) => `<a href="${escapeHtml(url)}" rel="me noopener">${escapeHtml(name)}</a>`)
-    .join(separator);
+    .map(({ name, url, icon, label }) =>
+      `<li><a class="${className}" href="${escapeHtml(url)}" rel="me noopener" aria-label="${escapeHtml(label[lang])}">` +
+      `${socialIcon(icon)}<span class="social-name">${escapeHtml(name)}</span></a></li>`)
+    .join('\n');
 }
 
 /*
@@ -637,6 +664,9 @@ export function tableOfContents(html) {
     .join('\n');
 }
 
+/** The design system's stylesheet, served at the site root next to fonts/figtree/. */
+export const DESIGN_CSS = 'qts.css';
+
 const OG_LOCALE = { en: 'en_US', tr: 'tr_TR', de: 'de_DE' };
 const OG_IMAGE = { path: 'img/brand/og-image.png', width: 1200, height: 630, alt: 'Quiet Tap Studio: Small, calm apps.' };
 const PRELOAD_FONTS = ['fonts/figtree/Figtree_400Regular.ttf', 'fonts/figtree/Figtree_700Bold.ttf'];
@@ -688,14 +718,38 @@ function shareMeta(page, config) {
   return lines.map((line) => `${line}\n`).join('');
 }
 
+/** Overview · Privacy · Terms · Support of an app, the current page marked. */
+function appNav(page, root, ui) {
+  if (!page.app) return '';
+  const home = `${root}${routeFor(page.lang, `${page.app.slug}/`)}`;
+  const items = APP_PAGES.map(({ kind, route }) => {
+    const current = kind === page.kind ? ' aria-current="page"' : '';
+    return `<li><a href="${home}${route}"${current}>${escapeHtml(ui.appNav[kind])}</a></li>`;
+  }).join('\n');
+  return fill(readSrc('design/partials/app-nav.html'), {}, {
+    appName: escapeHtml(page.app.name[page.lang]),
+    appHome: home,
+    appIcon: page.app.icon,
+    appNavItems: items,
+    root,
+    lang: page.lang,
+  });
+}
+
+/** The design system first, then the page's own CSS: the studio's, or an app's accent. */
+function stylesheets(page, root) {
+  const own = page.app?.theme ? `themes/${page.app.theme}.css` : 'styles.css';
+  return [DESIGN_CSS, own].map((href) => `<link rel="stylesheet" href="${root}${href}">`).join('\n');
+}
+
 function renderPage(page, config, identity, options) {
   const root = page.notFound ? '/' : rootFor(page.route);
   const ui = UI[page.uiLang];
   const content = readSrc(`pages/${page.template}`);
   const [light, dark] = page.app?.themeColor ? [page.app.themeColor.light, page.app.themeColor.dark] : SHELL_THEME_COLOR;
   const layout = readSrc('layout.html')
-    .replace('{{header}}', () => readSrc('partials/header.html'))
-    .replace('{{footer}}', () => readSrc('partials/footer.html'))
+    .replace('{{header}}', () => readSrc('design/partials/header.html'))
+    .replace('{{footer}}', () => readSrc('design/partials/footer.html'))
     .replace('{{content}}', () => content);
   const stores = page.app && content.includes('{{storeArea}}')
     ? storeArea(page.app, page.lang, root, ui, options.allBadges)
@@ -746,19 +800,20 @@ function renderPage(page, config, identity, options) {
     studioLabel: escapeHtml(ui.studio),
     footerTagline: escapeHtml(config.tagline[page.uiLang]),
     footerApps: footerApps(config, root, page.uiLang),
-    footerSocial: config.social
-      .map((_, index) => `<li>${socialLinks({ social: [config.social[index]] }, '')}</li>`)
-      .join('\n'),
+    footerSocial: socialItems(config, page.uiLang, 'social-link'),
     footerLanguages: footerLanguages(root, page.switchRoute, page.lang, ui),
-    socialList: `<ul class="social-list" role="list">${config.social
-      .map((_, index) => `<li>${socialLinks({ social: [config.social[index]] }, '')}</li>`)
-      .join('')}</ul>`,
+    socialList: `<ul class="social-buttons" role="list">\n${socialItems(config, page.lang, 'social-button')}\n</ul>`,
     runBy: escapeHtml(ui.runBy(config.owner)),
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
     appList,
     heroScreens: content.includes('{{heroScreens}}') ? heroScreens(config.apps, root, page.lang) : '',
+    heroScreen: page.app && content.includes('{{heroScreen}}')
+      ? screenImage(page.app, page.app.screens.hero, root, page.lang, { alt: '' })
+      : '',
+    appNav: appNav(page, root, ui),
+    stylesheets: stylesheets(page, root),
     storeArea: stores,
     storeLegal,
     appHome: page.app ? `${root}${routeFor(page.lang, `${page.app.slug}/`)}` : '',
@@ -770,7 +825,7 @@ function renderPage(page, config, identity, options) {
 /** Every page of the site, with its language, route, template and meta. */
 export function sitePages(config) {
   const pages = [];
-  const add = (template, route, app, meta) => {
+  const add = (template, route, app, meta, kind) => {
     for (const lang of LANGS) {
       pages.push({
         template: template(lang),
@@ -779,6 +834,7 @@ export function sitePages(config) {
         lang,
         uiLang: lang,
         app,
+        kind,
         ...meta[lang],
       });
     }
@@ -786,7 +842,7 @@ export function sitePages(config) {
   for (const kind of SHELL_PAGES) add(kind.template, kind.route, undefined, kind.meta(config));
   for (const app of config.apps.filter((entry) => entry.href === null)) {
     for (const kind of APP_PAGES) {
-      add((lang) => `${app.slug}/${kind.kind}.${lang}.html`, `${app.slug}/${kind.route}`, app, kind.meta(config, app));
+      add((lang) => `${app.slug}/${kind.kind}.${lang}.html`, `${app.slug}/${kind.route}`, app, kind.meta(config, app), kind.kind);
     }
   }
   // German, with an English part; header and footer stay English, as on the On & Off site.
@@ -859,7 +915,11 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
   const leftovers = [...files].filter(([, html]) => /\{\{|\}\}/.test(html)).map(([path]) => path);
   if (leftovers.length > 0) throw new Error(`Unfilled placeholders in: ${leftovers.join(', ')}`);
 
+  files.set(DESIGN_CSS, readSrc('design/qts.css'));
   files.set('styles.css', readSrc('styles.css'));
+  for (const name of readdirSync(join(SRC, 'themes')).filter((file) => file.endsWith('.css')).sort()) {
+    files.set(`themes/${name}`, readSrc(`themes/${name}`));
+  }
   files.set('.nojekyll', '');
   files.set('robots.txt', robotsTxt(config));
   files.set('sitemap.xml', sitemapXml(config));
@@ -869,8 +929,21 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
     const dir = join(SRC, folder);
     for (const name of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
       const path = join(dir, name);
-      if (statSync(path).isFile()) files.set(`${folder}/${name.split(sep).join('/')}`, readFileSync(path));
+      if (statSync(path).isFile() && !name.endsWith('.md')) files.set(`${folder}/${name.split(sep).join('/')}`, readFileSync(path));
     }
+  }
+  return files;
+}
+
+/**
+ * The portable part of the design system, for another site (design/export/, not served): the
+ * stylesheet, the header, footer and sub-navigation partials, the social glyphs, the brand images and
+ * Figtree. Copies of src/, refreshed on every build; ADOPT.md and themes/ there are written by hand.
+ */
+export function designExport() {
+  const files = new Map([[DESIGN_CSS, readFileSync(join(SRC, 'design', DESIGN_CSS))]]);
+  for (const [from, to] of [['design/partials', 'partials'], ['img/social', 'img/social'], ['img/brand', 'img/brand'], ['fonts/figtree', 'fonts/figtree']]) {
+    for (const name of readdirSync(join(SRC, from)).sort()) files.set(`${to}/${name}`, readFileSync(join(SRC, from, name)));
   }
   return files;
 }
@@ -939,6 +1012,13 @@ export async function main(argv, { root = HERE, log = console.log, error = conso
   const folder = preview ? 'preview' : 'docs';
   writeSite(files, join(root, folder));
   log(`Generated ${files.size} files in ${folder}/.`);
+  const exported = designExport();
+  for (const [path, content] of exported) {
+    const target = join(root, 'design', 'export', path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  }
+  log(`Refreshed ${exported.size} files in design/export/.`);
   if (preview && !argv.includes('--no-serve')) {
     await serve(join(root, folder));
     log('Preview: http://127.0.0.1:4173/ (Ctrl+C to stop)');

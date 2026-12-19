@@ -2,12 +2,13 @@
 // that must never break, and the contrast of the shell colours.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LANGS, loadConfig, renderSite, sitePages, validateConfig } from '../build.mjs';
+import { LANGS, designExport, loadConfig, renderSite, sitePages, validateConfig } from '../build.mjs';
+import { pageContent } from './content-snapshot.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,7 +38,31 @@ const SOCIAL = [
   ['X', 'https://x.com/quiettapstudio'],
   ['Facebook', 'https://www.facebook.com/profile.php?id=61597666083852'],
 ];
-const socialLink = ([name, url]) => `<a href="${url.replaceAll('&', '&amp;')}" rel="me noopener">${name}</a>`;
+// The accessible name of each profile link, per language (the link carries it; the glyph is hidden).
+const SOCIAL_LABEL = {
+  en: (name) => `Quiet Tap Studio on ${name}`,
+  tr: (name) => `${{ Instagram: "Instagram'da", TikTok: "TikTok'ta", X: "X'te", Facebook: "Facebook'ta" }[name]} Quiet Tap Studio`,
+  de: (name) => `Quiet Tap Studio auf ${name}`,
+};
+const escapeAttr = (value) => value.replaceAll('&', '&amp;').replaceAll("'", '&#39;');
+
+/** The profile links of a piece of markup: href, rel, accessible name, glyph and visible name. */
+const socialLinksIn = (markup, className) =>
+  [...markup.matchAll(new RegExp(`<li><a class="${className}" href="([^"]*)" rel="([^"]*)" aria-label="([^"]*)">(<svg [^>]*>)((?:<path d="[^"]+"/>)+)</svg><span class="social-name">([^<]*)</span></a></li>`, 'g'))]
+    .map(([, href, rel, label, svg, paths, name]) => ({ href, rel, label, svg, paths, name }));
+
+/** Asserts the four profiles in config order, with exact URLs, rel="me noopener", the names of the language and the Simple Icons glyphs. */
+function assertSocialLinks(markup, className, lang, where) {
+  const links = socialLinksIn(markup, className);
+  assert.deepEqual(links.map(({ name, href }) => [name, href]), SOCIAL.map(([name, url]) => [name, url.replaceAll('&', '&amp;')]), where);
+  for (const { name, rel, label, svg, paths } of links) {
+    assert.equal(rel, 'me noopener', where);
+    assert.equal(label, escapeAttr(SOCIAL_LABEL[lang](name)), where);
+    assert.equal(svg, '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">', where);
+    const file = readFileSync(join(ROOT, 'src', 'img', 'social', `${name.toLowerCase()}.svg`), 'utf8');
+    assert.equal(paths, file.match(/<path d="[^"]+"\/>/g).join(''), `${where}: ${name} glyph`);
+  }
+}
 
 /** The language of a page's header and footer: German pages have German ones, except the Impressum. */
 const uiLangOf = (path, source) =>
@@ -55,7 +80,11 @@ describe('brand config', () => {
   it('rejects a siteUrl with a path or trailing slash, a social link without https and a missing href language', () => {
     assert.equal(validateConfig({ ...config, siteUrl: `${SITE_URL}/` }).length, 1);
     assert.equal(validateConfig({ ...config, siteUrl: 'http://example.com' }).length, 1);
-    assert.equal(validateConfig({ ...config, social: [{ name: 'X', url: 'http://x.com/a' }] }).length, 1);
+    assert.equal(validateConfig({ ...config, social: [{ ...config.social[2], url: 'http://x.com/a' }] }).length, 1);
+    assert.equal(validateConfig({ ...config, social: [{ ...config.social[2], icon: '../x' }] }).length, 1);
+    const unnamed = structuredClone(config.social[2]);
+    delete unnamed.label.tr;
+    assert.equal(validateConfig({ ...config, social: [unnamed] }).length, 1);
     const app = structuredClone(config.apps[0]);
     delete app.href.tr;
     assert.equal(validateConfig({ ...config, apps: [app] }).length, 1);
@@ -139,7 +168,8 @@ describe('header and footer', () => {
       // Follow: the four profiles, exact URLs, rel="me noopener".
       const follow = column(footer, 'follow');
       assert.ok(follow.startsWith(` aria-label="${t.follow}">\n<h2>${t.follow}</h2>`), path);
-      assert.ok(follow.includes(SOCIAL.map((link) => `<li>${socialLink(link)}</li>`).join('\n')), path);
+      assert.ok(follow.includes('<ul class="social-links" role="list">'), path);
+      assertSocialLinks(follow, 'social-link', uiLangOf(path, source), path);
     }
   });
 
@@ -167,16 +197,53 @@ describe('header and footer', () => {
     }
   });
 
-  it('keeps the content of the Breastfeed Button pages byte-identical: only the header and footer changed', () => {
-    const hashes = JSON.parse(readFileSync(join(ROOT, 'test', 'breastfeed-content.sha256.json'), 'utf8'));
+  it('keeps the text, alt texts and ids of the Breastfeed Button pages identical to main (sub-navigation aside)', () => {
+    // Taken from main's docs/ before the redesign (test/breastfeed-content.snapshot.json).
+    const snapshot = JSON.parse(readFileSync(join(ROOT, 'test', 'breastfeed-content.snapshot.json'), 'utf8')).pages;
     const appPages = pages.filter(([path]) => /(^|\/)breastfeed-button\//.test(path)).map(([path]) => path).sort();
-    assert.deepEqual(appPages, Object.keys(hashes).sort());
+    assert.deepEqual(appPages, Object.keys(snapshot).sort());
     for (const path of appPages) {
-      const source = html(path);
-      // Line endings normalised: a checkout with core.autocrlf turns the templates into CRLF.
-      const body = source.slice(source.indexOf('</header>') + '</header>'.length, source.indexOf('<footer')).replaceAll('\r\n', '\n');
-      assert.equal(createHash('sha256').update(body).digest('hex'), hashes[path], path);
+      assert.deepEqual(pageContent(html(path)), snapshot[path], path);
     }
+  });
+
+  it('marks the current page in the sub-navigation of every Breastfeed Button page', () => {
+    const LABELS = {
+      en: ['Overview', 'Privacy', 'Terms', 'Support'],
+      tr: ['Genel bakış', 'Gizlilik', 'Şartlar', 'Destek'],
+      de: ['Übersicht', 'Datenschutz', 'Nutzungsbedingungen', 'Support'],
+    };
+    const KINDS = ['', 'privacy/', 'terms/', 'support/'];
+    for (const lang of LANGS) {
+      for (const [index, kind] of KINDS.entries()) {
+        const path = `${routeFor(lang, `breastfeed-button/${kind}`)}index.html`;
+        const source = html(path);
+        const navs = source.match(/<nav class="app-subnav"[\s\S]*?<\/nav>/g);
+        assert.equal(navs?.length, 1, path);
+        const nav = navs[0];
+        // Between the header and the main content.
+        assert.ok(source.indexOf('</header>') < source.indexOf(nav) && source.indexOf(nav) < source.indexOf('<main id="main">'), path);
+        assert.match(nav, new RegExp(`^<nav class="app-subnav" aria-label="${BREASTFEED_NAME[lang]}" lang="${lang}">`), path);
+        const links = [...nav.matchAll(/<li><a href="([^"]*)"( aria-current="page")?>([^<]*)<\/a><\/li>/g)];
+        assert.deepEqual(links.map(([, , , label]) => label), LABELS[lang], path);
+        assert.deepEqual(links.map(([, , current]) => Boolean(current)), KINDS.map((_, i) => i === index), path);
+        const home = links[0][1];
+        assert.deepEqual(links.map(([, href]) => href), KINDS.map((k) => `${home}${k}`), path);
+      }
+    }
+    for (const [path, source] of pages) {
+      if (!path.includes('breastfeed-button/')) assert.doesNotMatch(source, /app-subnav/, path);
+    }
+  });
+
+  it('loads the design system first on every page, then the page\'s own CSS', () => {
+    for (const [path, source] of pages) {
+      const sheets = [...source.matchAll(/<link rel="stylesheet" href="([^"]*)">/g)].map(([, href]) => href.replace(/^(\.\.\/)+|^\.\/|^\//, ''));
+      const own = path.includes('breastfeed-button/') ? 'themes/breastfeed-button.css' : 'styles.css';
+      assert.deepEqual(sheets, ['qts.css', own], path);
+      for (const sheet of sheets) assert.ok(site.has(sheet), sheet);
+    }
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.0\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -191,7 +258,7 @@ describe('header and footer', () => {
   });
 
   it('sets Figtree for the whole site and preloads 400 and 700 on the studio pages', () => {
-    const css = text(site.get('styles.css'));
+    const css = text(site.get('qts.css'));
     assert.match(css, /:root \{[^}]*--font: "Figtree", var\(--font-ui\);/);
     for (const weight of ['400Regular', '600SemiBold', '700Bold']) {
       assert.match(css, new RegExp(`src: url\\("fonts/figtree/Figtree_${weight}\\.ttf"\\)[^}]*font-display: swap;`));
@@ -253,7 +320,7 @@ describe('home page', () => {
       assert.ok(source.includes(`<h1 id="home-title">${config.tagline[lang]}</h1>\n<p class="home-intro">${t.intro}</p>`), 'hero');
       assert.match(source, /<svg class="home-rings"[^>]* aria-hidden="true" focusable="false">/);
       assert.doesNotMatch(source.split('<svg class="home-rings"')[1].split('</svg>')[0], /<animate|<set\b/);
-      const headings = ['apps-heading', 'build-heading', 'follow-heading'].map((id) => source.match(new RegExp(`<h2 id="${id}">([^<]*)</h2>`))?.[1]);
+      const headings = ['apps-heading', 'build-heading', 'follow-heading'].map((id) => source.match(new RegExp(`<h2 id="${id}" class="section-title">([^<]*)</h2>`))?.[1]);
       assert.deepEqual(headings, t.sections);
       const positions = ['class="home-hero"', 'class="home-section home-apps"', 'class="home-section home-build"', 'class="home-section home-follow"'].map((marker) => source.indexOf(marker));
       assert.deepEqual([...positions].sort((a, b) => a - b), positions);
@@ -265,11 +332,11 @@ describe('home page', () => {
 
     it(`(${lang}) shows one stage per app, in config order, with a "Learn more" button in the language`, () => {
       const source = html(homePath(lang));
-      const stages = [...source.matchAll(/<article class="app-stage" data-app="([^"]+)" aria-labelledby="app-\1">([\s\S]*?)<\/article>/g)];
+      const stages = [...source.matchAll(/<article class="stage" data-app="([^"]+)" aria-labelledby="app-\1">([\s\S]*?)<\/article>/g)];
       assert.deepEqual(stages.map(([, slug]) => slug), ['onandoff', 'breastfeed-button']);
       const [onandoff, breastfeed] = stages.map(([, , body]) => body);
       assert.ok(onandoff.includes(`<p class="stage-summary">${TEXTS[lang].onandoff}</p>`));
-      assert.match(onandoff, /<img class="app-icon" src="[^"]*img\/apps\/onandoff\.png" width="96" height="96" loading="lazy" decoding="async" alt="">/);
+      assert.match(onandoff, /<img class="app-icon stage-icon" src="[^"]*img\/apps\/onandoff\.png" width="96" height="96" loading="lazy" decoding="async" alt="">/);
       const internal = lang === 'en' ? './breastfeed-button/' : `../${lang}/breastfeed-button/`;
       assert.ok(breastfeed.includes(`<p class="stage-more"><a class="button" href="${internal}">${TEXTS[lang].more}<span class="sr-only">: `), internal);
       // Three screens each, in a list named after the app.
@@ -326,7 +393,8 @@ describe('home page', () => {
 
     it(`(${lang}) has a "Follow" section with the four profiles, larger than in the footer`, () => {
       const section = html(homePath(lang)).split('class="home-section home-follow"')[1].split('</section>')[0];
-      assert.ok(section.includes(`<ul class="social-list" role="list">${SOCIAL.map((link) => `<li>${socialLink(link)}</li>`).join('')}</ul>`));
+      assert.ok(section.includes('<ul class="social-buttons" role="list">'));
+      assertSocialLinks(section, 'social-button', lang, homePath(lang));
     });
   }
 });
@@ -422,7 +490,7 @@ function tokens(css, opening) {
 }
 
 describe('shell colours', () => {
-  const css = text(site.get('styles.css'));
+  const css = text(site.get('qts.css'));
   const light = tokens(css, ':root {');
   const dark = tokens(css, '@media (prefers-color-scheme: dark) {\n  :root {');
 
@@ -445,8 +513,9 @@ describe('shell colours', () => {
         const ratio = contrast(colours[foreground], colours.band);
         if (ratio < minimum) failures.push(`${foreground} on band: ${ratio.toFixed(2)}`);
       }
-      // Text on the app stages, the "Learn more" button and the social tiles.
-      for (const [foreground, background] of [['text', 'tint-onandoff'], ['text', 'tint-breastfeed-button'], ['button-text', 'button']]) {
+      // Text on the app stages (the studio's tint, and cream for Breastfeed Button's stage on the home
+      // page), the "Learn more" button and the social buttons.
+      for (const [foreground, background] of [['text', 'app-tint'], ['muted', 'app-tint'], ['text', 'warm'], ['app-accent-ink', 'app-accent'], ['app-accent', 'bg'], ['app-accent', 'surface']]) {
         const ratio = contrast(colours[foreground], colours[background]);
         if (ratio < 4.5) failures.push(`${foreground} on ${background}: ${ratio.toFixed(2)}`);
       }
@@ -477,7 +546,9 @@ describe('shell colours', () => {
   });
 
   it('use no purple', () => {
-    const hues = [...css.matchAll(/#([0-9A-Fa-f]{6})\b/g)].map(([hex]) => {
+    const sheets = [...site].filter(([path]) => path.endsWith('.css')).map(([, bytes]) => text(bytes));
+    sheets.push(readFileSync(join(ROOT, 'design', 'export', 'themes', 'onandoff.css'), 'utf8'));
+    const hues = [...sheets.join('\n').matchAll(/#([0-9A-Fa-f]{6})\b/g)].map(([hex]) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
       const max = Math.max(r, g, b);
       const min = Math.min(r, g, b);
@@ -487,5 +558,92 @@ describe('shell colours', () => {
       return { hex, hue };
     }).filter(Boolean);
     assert.deepEqual(hues.filter(({ hue }) => hue >= 260 && hue <= 310).map(({ hex }) => hex), []);
+  });
+});
+
+describe('app accents (WCAG AA in light and dark)', () => {
+  const css = text(site.get('qts.css'));
+  const shell = { light: tokens(css, ':root {'), dark: tokens(css, '@media (prefers-color-scheme: dark) {\n  :root {') };
+  const themes = [...site].filter(([path]) => path.startsWith('themes/')).map(([path, bytes]) => [path, text(bytes)]);
+  themes.push(['design/export/themes/onandoff.css', readFileSync(join(ROOT, 'design', 'export', 'themes', 'onandoff.css'), 'utf8')]);
+
+  it('sets only the three app variables, for Breastfeed Button its rose and for On & Off its graphite', () => {
+    assert.deepEqual(themes.map(([path]) => path), ['themes/breastfeed-button.css', 'design/export/themes/onandoff.css']);
+    for (const [path, source] of themes) {
+      const names = [...source.matchAll(/--([a-z-]+):/g)].map(([, name]) => name);
+      assert.deepEqual([...new Set(names)].sort(), ['app-accent', 'app-accent-ink', 'app-tint'], path);
+    }
+    const accent = (source, scheme) => tokens(source, scheme === 'light' ? ':root {' : '@media (prefers-color-scheme: dark) {\n  :root {')['app-accent'];
+    assert.deepEqual(['light', 'dark'].map((scheme) => accent(themes[0][1], scheme)), ['#A8436A', '#E58AAE']);
+    assert.deepEqual(['light', 'dark'].map((scheme) => accent(themes[1][1], scheme)), ['#2F3A48', '#C9D3DE']);
+  });
+
+  for (const scheme of ['light', 'dark']) {
+    it(`keep every accent combination at 4.5:1 in ${scheme} mode`, () => {
+      const failures = [];
+      for (const [path, source] of [['qts.css', css], ...themes]) {
+        const app = path === 'qts.css' ? shell[scheme] : tokens(source, scheme === 'light' ? ':root {' : '@media (prefers-color-scheme: dark) {\n  :root {');
+        const colours = { ...shell[scheme], ...app };
+        for (const [foreground, background] of [
+          ['app-accent', 'bg'], ['app-accent', 'surface'], // buttons, marks, sub-headings, the current tab
+          ['app-accent-ink', 'app-accent'], // text on a button
+          ['text', 'app-tint'], ['muted', 'app-tint'], ['link', 'app-tint'], // stage, contents, "In short"
+        ]) {
+          const ratio = contrast(colours[foreground], colours[background]);
+          if (ratio < 4.5) failures.push(`${path}: ${foreground} on ${background} ${ratio.toFixed(2)}`);
+        }
+        const focus = contrast(colours.focus, colours['app-tint']);
+        if (focus < 3) failures.push(`${path}: focus on app-tint ${focus.toFixed(2)}`);
+      }
+      assert.deepEqual(failures, []);
+    });
+  }
+
+  it('never sets accent-coloured text on the tint', () => {
+    for (const rule of css.split('}')) {
+      if (/background:\s*var\(--app-tint\)/.test(rule)) assert.doesNotMatch(rule, /(^|[^-])color:\s*var\(--app-accent\)/, rule);
+    }
+  });
+});
+
+describe('design export', () => {
+  const EXPORT = join(ROOT, 'design', 'export');
+  it('holds the same files as src/ (refreshed by the build), plus ADOPT.md and the On & Off accent', () => {
+    const exported = designExport();
+    const onDisk = readdirSync(EXPORT, { recursive: true, encoding: 'utf8' })
+      .map((name) => name.split(sep).join('/'))
+      .filter((name) => statSync(join(EXPORT, name)).isFile())
+      .sort();
+    assert.deepEqual(onDisk, [...exported.keys(), 'ADOPT.md', 'themes/onandoff.css'].sort());
+    for (const [path, bytes] of exported) {
+      const copy = readFileSync(join(EXPORT, path));
+      if (/\.(css|html|md|txt)$/.test(path)) {
+        assert.equal(copy.toString('utf8').replaceAll('\r\n', '\n'), bytes.toString('utf8').replaceAll('\r\n', '\n'), path);
+      } else {
+        assert.ok(copy.equals(bytes), path);
+      }
+    }
+  });
+
+  it('names qts-design 1.0.0 and the accent values in ADOPT.md, with EN and TR only', () => {
+    const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
+    for (const value of ['qts-design 1.0.0', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
+  });
+
+  it('keeps the Simple Icons glyphs unmodified (hashes of release 16.41.0)', () => {
+    const HASHES = {
+      facebook: 'b06d18d844ed621b89faffb1a33440cc0ec4f1ffea9f36191f50db19a47c59a6',
+      instagram: 'f53af2d1fc5292ba1433b5c1faf50005ce6a997fa302d1816989929f379a59dc',
+      tiktok: '6f54ac8d325faacea8935bdc44cbed60206a6b408641799e5fea1cba7c1a0af7',
+      x: '693e68863eceb8dc9f72e2acd386ab9c20a10858dab2c076212f7084cb7a32fe',
+    };
+    for (const [name, hash] of Object.entries(HASHES)) {
+      for (const dir of [join(ROOT, 'src', 'img', 'social'), join(EXPORT, 'img', 'social')]) {
+        assert.equal(createHash('sha256').update(readFileSync(join(dir, `${name}.svg`))).digest('hex'), hash, `${dir} ${name}`);
+      }
+    }
+    // Notes are not served.
+    assert.ok(![...site.keys()].some((path) => path.endsWith('.md')));
   });
 });

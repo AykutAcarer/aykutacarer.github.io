@@ -1,0 +1,17 @@
+/* On & Off — its accent on the Quiet Tap Studio design system (qts.css). Only the three app variables.
+   Graphite. Tint: the accent mixed into the page colour of each mode (light: 12 % over #FBF8F3;
+   dark: 20 % over #101A29). Contrast is checked by the studio site's tests. */
+
+:root {
+  --app-accent: #2F3A48;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #E3E1DE;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-accent: #C9D3DE;
+    --app-accent-ink: #101A29;
+    --app-tint: #353F4D;
+  }
+}

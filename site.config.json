@@ -9,10 +9,30 @@
   "owner": "Aykut Acarer",
   "contactEmail": "info.apps.acarer@gmail.com",
   "social": [
-    { "name": "Instagram", "url": "https://www.instagram.com/quiettapstudio/" },
-    { "name": "TikTok", "url": "https://www.tiktok.com/@quiet.tap.studio" },
-    { "name": "X", "url": "https://x.com/quiettapstudio" },
-    { "name": "Facebook", "url": "https://www.facebook.com/profile.php?id=61597666083852" }
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/quiettapstudio/",
+      "icon": "instagram",
+      "label": { "en": "Quiet Tap Studio on Instagram", "tr": "Instagram'da Quiet Tap Studio", "de": "Quiet Tap Studio auf Instagram" }
+    },
+    {
+      "name": "TikTok",
+      "url": "https://www.tiktok.com/@quiet.tap.studio",
+      "icon": "tiktok",
+      "label": { "en": "Quiet Tap Studio on TikTok", "tr": "TikTok'ta Quiet Tap Studio", "de": "Quiet Tap Studio auf TikTok" }
+    },
+    {
+      "name": "X",
+      "url": "https://x.com/quiettapstudio",
+      "icon": "x",
+      "label": { "en": "Quiet Tap Studio on X", "tr": "X'te Quiet Tap Studio", "de": "Quiet Tap Studio auf X" }
+    },
+    {
+      "name": "Facebook",
+      "url": "https://www.facebook.com/profile.php?id=61597666083852",
+      "icon": "facebook",
+      "label": { "en": "Quiet Tap Studio on Facebook", "tr": "Facebook'ta Quiet Tap Studio", "de": "Quiet Tap Studio auf Facebook" }
+    }
   ],
   "apps": [
     {
@@ -95,8 +115,8 @@
       "href": null,
       "theme": "breastfeed-button",
       "themeColor": {
-        "light": "#FBF6F4",
-        "dark": "#1E1719"
+        "light": "#FBF8F3",
+        "dark": "#101A29"
       },
       "description": {
         "en": "One tap for every feed. A calm baby log for iPhone: feeds, diapers, sleep and growth, with an optional reminder and a Home Screen widget. No account, no analytics.",
