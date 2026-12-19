@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aykutacarer.github.io/sitemap.xml
+Sitemap: https://quiettapstudio.com/sitemap.xml

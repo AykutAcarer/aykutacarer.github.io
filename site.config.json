@@ -1,6 +1,6 @@
 {
   "siteName": "Quiet Tap Studio",
-  "siteUrl": "https://aykutacarer.github.io",
+  "siteUrl": "https://quiettapstudio.com",
   "tagline": {
     "en": "Small, calm apps.",
     "tr": "Küçük, sakin uygulamalar.",
@@ -49,9 +49,9 @@
       },
       "icon": "img/apps/onandoff.png",
       "href": {
-        "en": "https://aykutacarer.github.io/onandoff-site/",
-        "tr": "https://aykutacarer.github.io/onandoff-site/tr/",
-        "de": "https://aykutacarer.github.io/onandoff-site/"
+        "en": "https://quiettapstudio.com/onandoff-site/",
+        "tr": "https://quiettapstudio.com/onandoff-site/tr/",
+        "de": "https://quiettapstudio.com/onandoff-site/"
       },
       "theme": null,
       "screens": {

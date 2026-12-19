@@ -1,20 +1,20 @@
 # Aykut Acarer · Apps — website
 
-One site for all apps: a home page, a page per app with its own privacy policy, terms and support, and a shared Impressum. It will be served at https://aykutacarer.github.io/ (GitHub user site).
+One site for all apps: a home page, a page per app with its own privacy policy, terms and support, and a shared Impressum. It is served at https://quiettapstudio.com/ (GitHub user site AykutAcarer/aykutacarer.github.io with a custom domain; the old https://aykutacarer.github.io/ addresses redirect there).
 
 ## Live pages
 
 | Page | EN | TR | DE |
 | --- | --- | --- | --- |
-| Home | https://aykutacarer.github.io/ | https://aykutacarer.github.io/tr/ | https://aykutacarer.github.io/de/ |
-| Website privacy | https://aykutacarer.github.io/privacy/ | https://aykutacarer.github.io/tr/privacy/ | https://aykutacarer.github.io/de/privacy/ |
-| Breastfeed Button | https://aykutacarer.github.io/breastfeed-button/ | https://aykutacarer.github.io/tr/breastfeed-button/ | https://aykutacarer.github.io/de/breastfeed-button/ |
-| Privacy Policy | https://aykutacarer.github.io/breastfeed-button/privacy/ | https://aykutacarer.github.io/tr/breastfeed-button/privacy/ | https://aykutacarer.github.io/de/breastfeed-button/privacy/ |
-| Terms of Use | https://aykutacarer.github.io/breastfeed-button/terms/ | https://aykutacarer.github.io/tr/breastfeed-button/terms/ | https://aykutacarer.github.io/de/breastfeed-button/terms/ |
-| Support | https://aykutacarer.github.io/breastfeed-button/support/ | https://aykutacarer.github.io/tr/breastfeed-button/support/ | https://aykutacarer.github.io/de/breastfeed-button/support/ |
-| Impressum (German and English, one page) | https://aykutacarer.github.io/impressum/ | | |
+| Home | https://quiettapstudio.com/ | https://quiettapstudio.com/tr/ | https://quiettapstudio.com/de/ |
+| Website privacy | https://quiettapstudio.com/privacy/ | https://quiettapstudio.com/tr/privacy/ | https://quiettapstudio.com/de/privacy/ |
+| Breastfeed Button | https://quiettapstudio.com/breastfeed-button/ | https://quiettapstudio.com/tr/breastfeed-button/ | https://quiettapstudio.com/de/breastfeed-button/ |
+| Privacy Policy | https://quiettapstudio.com/breastfeed-button/privacy/ | https://quiettapstudio.com/tr/breastfeed-button/privacy/ | https://quiettapstudio.com/de/breastfeed-button/privacy/ |
+| Terms of Use | https://quiettapstudio.com/breastfeed-button/terms/ | https://quiettapstudio.com/tr/breastfeed-button/terms/ | https://quiettapstudio.com/de/breastfeed-button/terms/ |
+| Support | https://quiettapstudio.com/breastfeed-button/support/ | https://quiettapstudio.com/tr/breastfeed-button/support/ | https://quiettapstudio.com/de/breastfeed-button/support/ |
+| Impressum (German and English, one page) | https://quiettapstudio.com/impressum/ | | |
 
-On & Off keeps its own site: https://aykutacarer.github.io/onandoff-site/
+On & Off keeps its own site: https://quiettapstudio.com/onandoff-site/
 
 ## How it works
 
@@ -55,7 +55,9 @@ On & Off's Google Play badge is hidden until Android 1.1 ships (`"showGooglePlay
 
 Legal texts are in `src/pages/` verbatim, one file per page and language. Platform-specific parts of the Breastfeed Button privacy policy sit under "On iPhone" (`storage-ios`, `received-ios`, `permissions-ios`) and "On Android" (`storage-android`, `received-android`, `permissions-android`) subheadings; the support pages link to the two storage parts, so keep these ids. Ads, consent and the "Remove ads" purchase exist only on iPhone and have their own sections. A change of a legal text needs a new version number and date in its meta line.
 
-**`src/app-ads.txt`** (AdMob) is copied unchanged to `docs/app-ads.txt`, so it is served at https://aykutacarer.github.io/app-ads.txt. It holds the exact line from AdMob (Apps › app-ads.txt › How to set up app-ads.txt) and a final newline: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`. The publisher ID in it is public by design. While the file does not exist, the build leaves it out and its test is skipped.
+**`src/app-ads.txt`** (AdMob) is copied unchanged to `docs/app-ads.txt`, so it is served at https://quiettapstudio.com/app-ads.txt. It holds the exact line from AdMob (Apps › app-ads.txt › How to set up app-ads.txt) and a final newline: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`. The publisher ID in it is public by design. While the file does not exist, the build leaves it out and its test is skipped.
+
+**`src/CNAME`** holds the custom domain for GitHub Pages (`quiettapstudio.com`, one line). Every build copies it to `docs/CNAME`, so rebuilding `docs/` never drops the domain. It must match the host of `siteUrl` in `site.config.json` (tested).
 
 ## Contact
 

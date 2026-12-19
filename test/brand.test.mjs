@@ -33,7 +33,7 @@ const html = (path) => text(site.get(path));
 const pages = [...site].filter(([path]) => path.endsWith('.html')).map(([path, bytes]) => [path, text(bytes)]);
 const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
 const homePath = (lang) => `${routeFor(lang, '')}index.html`;
-const SITE_URL = 'https://aykutacarer.github.io';
+const SITE_URL = 'https://quiettapstudio.com';
 
 const SOCIAL = [
   ['Instagram', 'https://www.instagram.com/quiettapstudio/'],
@@ -128,7 +128,7 @@ describe('header and footer', () => {
     tr: { apps: 'Uygulamalar', studio: 'Stüdyo', follow: 'Takip et', contact: 'İletişim', impressum: 'Künye \\(Impressum\\)', privacy: 'Web sitesi gizliliği', runBy: `Quiet Tap Studio, ${config.owner} tarafından yürütülür.` },
     de: { apps: 'Apps', studio: 'Studio', follow: 'Folgen', contact: 'Kontakt', impressum: 'Impressum', privacy: 'Datenschutz der Website', runBy: `Quiet Tap Studio wird von ${config.owner} betrieben.` },
   };
-  const ONANDOFF_SITE = { en: 'https://aykutacarer.github.io/onandoff-site/', tr: 'https://aykutacarer.github.io/onandoff-site/tr/', de: 'https://aykutacarer.github.io/onandoff-site/' };
+  const ONANDOFF_SITE = { en: 'https://quiettapstudio.com/onandoff-site/', tr: 'https://quiettapstudio.com/onandoff-site/tr/', de: 'https://quiettapstudio.com/onandoff-site/' };
   const BREASTFEED_NAME = { en: 'Breastfeed Button', tr: 'Emzirme Butonu', de: 'Stillknopf' };
   const footerOf = (source) => source.split('<footer')[1].split('</footer>')[0];
   const column = (footer, name) => footer.split(`class="footer-col footer-${name}"`)[1]?.split(/<\/(nav|div)>/)[0];
@@ -601,8 +601,8 @@ describe('share meta, robots and sitemap', () => {
     for (const path of ['robots.txt', 'sitemap.xml', 'index.html', 'breastfeed-button/index.html', 'impressum/index.html']) {
       const source = text(moved.get(path));
       // On & Off's own site stays where it is (its address comes from its config entry).
-      const rest = source.replaceAll('https://aykutacarer.github.io/onandoff-site/', '');
-      assert.doesNotMatch(rest, /aykutacarer\.github\.io/, path);
+      const rest = source.replaceAll('https://quiettapstudio.com/onandoff-site/', '');
+      assert.doesNotMatch(rest, /quiettapstudio\.com|aykutacarer\.github\.io/, path);
       assert.match(source, /https:\/\/example\.org\//, path);
     }
   });
@@ -934,7 +934,7 @@ describe('design export', () => {
 
   it('names qts-design 1.6.1, the language menu, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.6.1', 'nothing to change in markup', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="EN – Language: English"', 'aria-label="TR – Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const value of ['qts-design 1.6.1', 'nothing to change in markup', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="EN – Language: English"', 'aria-label="TR – Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://quiettapstudio.com/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
     assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots|<nav class="lang-switch"/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });

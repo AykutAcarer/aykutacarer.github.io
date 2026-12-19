@@ -44,7 +44,7 @@ tests check every pair at WCAG AA; change these values only in the studio reposi
 Languages: **EN and TR only** (no DE). English at `/`, Turkish at `/tr/`.
 
 **Header** — `{{uiLang}}` the page language (`en` or `tr`); `{{home}}` and `{{siteName}}`: link back
-to the studio home, **`https://aykutacarer.github.io/`** (Turkish pages: `https://aykutacarer.github.io/tr/`),
+to the studio home, **`https://quiettapstudio.com/`** (Turkish pages: `https://quiettapstudio.com/tr/`),
 with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); `{{languageMenu}}`
 (1.6.0 replaces `{{languageSwitch}}` and the inline `nav.lang-switch`, whose CSS is gone from
 `qts.css`): the language button and its popover, the last item of the logo row:
@@ -81,14 +81,14 @@ of the old `nav.lang-switch` (two languages, EN and TR); delete any styles of it
 
 | Placeholder | EN | TR |
 | --- | --- | --- |
-| `{{siteName}}`, `{{home}}` | Quiet Tap Studio, `https://aykutacarer.github.io/` | Quiet Tap Studio, `https://aykutacarer.github.io/tr/` |
+| `{{siteName}}`, `{{home}}` | Quiet Tap Studio, `https://quiettapstudio.com/` | Quiet Tap Studio, `https://quiettapstudio.com/tr/` |
 | `{{footerTagline}}` | Small, calm apps. | Küçük, sakin uygulamalar. |
 | `{{runBy}}` | Quiet Tap Studio is run by `<owner>`. | Quiet Tap Studio, `<owner>` tarafından yürütülür. |
 | `{{appsLabel}}` | Apps | Uygulamalar |
-| `{{footerApps}}` | `<li><a href="/">On &amp; Off</a></li>` + `<li><a href="https://aykutacarer.github.io/breastfeed-button/">Breastfeed Button</a></li>` | `/tr/`, and `https://aykutacarer.github.io/tr/breastfeed-button/` "Emzirme Butonu" |
+| `{{footerApps}}` | `<li><a href="/">On &amp; Off</a></li>` + `<li><a href="https://quiettapstudio.com/breastfeed-button/">Breastfeed Button</a></li>` | `/tr/`, and `https://quiettapstudio.com/tr/breastfeed-button/` "Emzirme Butonu" |
 | `{{studioLabel}}` | Studio | Stüdyo |
 | `{{contactLabel}}`, `{{contact}}` | Contact (the visible link text; never the address), the studio's address as the `mailto:` target | İletişim, the same |
-| `{{impressumHref}}`, `{{impressumLabel}}` | `https://aykutacarer.github.io/impressum/`, Impressum | the same URL, Künye (Impressum) |
+| `{{impressumHref}}`, `{{impressumLabel}}` | `https://quiettapstudio.com/impressum/`, Impressum | the same URL, Künye (Impressum) |
 | `{{websitePrivacyHref}}`, `{{websitePrivacyLabel}}` | On & Off's own website privacy page, Website privacy | its Turkish page, Web sitesi gizliliği |
 | `{{followLabel}}` | Follow | Takip et |
 | `{{footerSocial}}` | four icon links, see below | the same, Turkish accessible names |

@@ -1022,6 +1022,14 @@ export function appAdsFile(src = SRC) {
   return existsSync(path) ? readFileSync(path) : null;
 }
 
+/**
+ * CNAME for GitHub Pages: the custom domain, byte for byte as in src/ ("quiettapstudio.com", one
+ * line, LF). Every build writes it into docs/, so wiping docs/ never removes the domain.
+ */
+export function cnameFile(src = SRC) {
+  return readFileSync(join(src, 'CNAME'));
+}
+
 /** Every generated file, by its path from the output folder. Throws on a leftover placeholder. */
 export function renderSite(config, identity, { allBadges = false, year = new Date().getFullYear() } = {}) {
   const problems = validateConfig(config);
@@ -1038,6 +1046,7 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
   files.set(DESIGN_CSS, readSrc('design/qts.css'));
   files.set('styles.css', readSrc('styles.css'));
   files.set('.nojekyll', '');
+  files.set('CNAME', cnameFile());
   files.set('robots.txt', robotsTxt(config));
   files.set('sitemap.xml', sitemapXml(config));
   const appAds = appAdsFile();
