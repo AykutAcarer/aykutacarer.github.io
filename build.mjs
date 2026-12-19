@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, 'src');
@@ -278,6 +279,7 @@ const UI = {
     websitePrivacy: 'Website privacy',
     contact: 'Contact',
     follow: 'Follow',
+    backToTop: 'Back to top',
     apps: 'Apps',
     studio: 'Studio',
     screens: (name) => `${name} screens`,
@@ -299,6 +301,7 @@ const UI = {
     websitePrivacy: 'Web sitesi gizliliği',
     contact: 'İletişim',
     follow: 'Takip et',
+    backToTop: 'Başa dön',
     apps: 'Uygulamalar',
     studio: 'Stüdyo',
     screens: (name) => `${name} ekranları`,
@@ -320,6 +323,7 @@ const UI = {
     websitePrivacy: 'Datenschutz der Website',
     contact: 'Kontakt',
     follow: 'Folgen',
+    backToTop: 'Nach oben',
     apps: 'Apps',
     studio: 'Studio',
     screens: (name) => `Bildschirme von ${name}`,
@@ -362,7 +366,7 @@ const SHELL_PAGES = [
 /**
  * The pages of every app whose href is null, at /<slug>/…, from src/pages/<slug>/<kind>.<lang>.html.
  * Adding such an app takes its entry in site.config.json and these twelve templates; an app with its
- * own look also needs a .theme-<theme> block in styles.css.
+ * own look also needs its accent set ([data-app="<slug>"]) in src/design/qts.css.
  */
 const APP_PAGES = [
   {
@@ -439,13 +443,6 @@ function languageSwitch(root, route, current, ui) {
   return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
 }
 
-/** The language links again at the foot of the page: a list, not a second "Language" landmark. */
-function footerLanguages(root, route, current, ui) {
-  if (route === null) return '';
-  const nav = languageSwitch(root, route, current, ui);
-  return nav.replace(/^<nav class="lang-switch" aria-label="([^"]*)"><ul>/, '<ul class="footer-langs" aria-label="$1">').replace(/<\/nav>$/, '');
-}
-
 /** Where an app's "Learn more" leads in a language: its page here, or its own website. */
 export const appHref = (app, root, lang) =>
   app.href === null ? `${root}${routeFor(lang, `${app.slug}/`)}` : app.href[lang];
@@ -477,7 +474,6 @@ function heroScreens(apps, root, lang) {
   const [back, front] = apps;
   return (
     `<div class="home-screens" aria-hidden="true">\n` +
-    `${readSrc('partials/rings.html').trim()}\n` +
     `${screenImage(back, back.screens.hero, root, lang, { alt: '', className: 'home-screen home-screen-back' })}\n` +
     `${screenImage(front, front.screens.hero, root, lang, { alt: '', className: 'home-screen home-screen-front' })}\n` +
     `</div>`
@@ -528,47 +524,106 @@ export function socialIcon(icon) {
 }
 
 /**
- * The studio's social profiles: the glyph and the platform's name, the accessible name in the page's
- * language on the link ("Quiet Tap Studio on Instagram"); rel="me" ties each profile to this site.
+ * The studio's social profiles as icons only: the accessible name in the page's language is on the
+ * link ("Quiet Tap Studio on Instagram"); rel="me" ties each profile to this site.
  */
-function socialItems(config, lang, className) {
+function socialItems(config, lang) {
   return config.social
-    .map(({ name, url, icon, label }) =>
-      `<li><a class="${className}" href="${escapeHtml(url)}" rel="me noopener" aria-label="${escapeHtml(label[lang])}">` +
-      `${socialIcon(icon)}<span class="social-name">${escapeHtml(name)}</span></a></li>`)
+    .map(({ url, icon, label }) =>
+      `<li><a class="social-link" href="${escapeHtml(url)}" rel="me noopener" aria-label="${escapeHtml(label[lang])}">${socialIcon(icon)}</a></li>`)
     .join('\n');
 }
 
 /*
- * Official "Get it on Google Play" badges, the unmodified PNGs of Google's badge generator. The
- * files carry different transparent margins, so each entry gives the margin around the visible
- * badge (top = bottom, left = right) in file pixels.
+ * Official "Get it on Google Play" badges, the unmodified PNGs of Google's badge generator. The files
+ * carry transparent margins of their own, which the build measures from the pixels.
  */
 const PLAY_BADGE = {
-  en: { file: 'img/badges/google-play-en.png', width: 646, height: 250, marginY: 41, marginX: 41 },
-  tr: { file: 'img/badges/google-play-tr.png', width: 646, height: 250, marginY: 29, marginX: 0 },
-  de: { file: 'img/badges/google-play-de.png', width: 646, height: 250, marginY: 29, marginX: 0 },
+  en: 'img/badges/google-play-en.png',
+  tr: 'img/badges/google-play-tr.png',
+  de: 'img/badges/google-play-de.png',
 };
-/** Height of the visible badge in CSS pixels (Google: at least 56). */
-export const PLAY_BADGE_HEIGHT = 60;
 
 /**
- * Size of the badge image and the padding around it, so that the visible badge is
- * PLAY_BADGE_HEIGHT high with clear space of a quarter of that height on every side
- * (the file's own transparent margin counts towards it).
+ * Size of a PNG and the transparent margin around its visible pixels (alpha above 0), in file
+ * pixels. Reads 8-bit, non-interlaced PNGs of every colour type (palette with tRNS included).
+ */
+export function pngOpaqueBounds(png) {
+  let offset = 8;
+  let header;
+  let transparency;
+  const data = [];
+  while (offset < png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString('latin1', offset + 4, offset + 8);
+    const chunk = png.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IHDR') {
+      header = { width: chunk.readUInt32BE(0), height: chunk.readUInt32BE(4), depth: chunk[8], colour: chunk[9], interlace: chunk[12] };
+    }
+    if (type === 'tRNS') transparency = chunk;
+    if (type === 'IDAT') data.push(chunk);
+    offset += 12 + length;
+  }
+  const { width, height, depth, colour, interlace } = header;
+  const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colour];
+  if (depth !== 8 || interlace !== 0 || channels === undefined) throw new Error('Unsupported PNG for measuring.');
+  const raw = inflateSync(Buffer.concat(data));
+  const stride = width * channels;
+  const alpha = (line, x) =>
+    colour === 6 ? line[x * 4 + 3] : colour === 4 ? line[x * 2 + 1] : colour === 3 ? (transparency?.[line[x]] ?? 255) : 255;
+  let previous = Buffer.alloc(stride);
+  let [top, bottom, left, right] = [height, -1, width, -1];
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i += 1) {
+      const a = i >= channels ? line[i - channels] : 0;
+      const b = previous[i];
+      const c = i >= channels ? previous[i - channels] : 0;
+      const p = a + b - c;
+      const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+      line[i] = (line[i] + [0, a, b, (a + b) >> 1, paeth][filter]) & 255;
+    }
+    for (let x = 0; x < width; x += 1) {
+      if (alpha(line, x) > 0) {
+        [top, bottom, left, right] = [Math.min(top, y), Math.max(bottom, y), Math.min(left, x), Math.max(right, x)];
+      }
+    }
+    previous = line;
+  }
+  return { width, height, top, bottom: height - 1 - bottom, left, right: width - 1 - right };
+}
+
+const round2 = (value) => Math.round(value * 100) / 100;
+
+/**
+ * Size of the Play badge image and the padding around it. The visible artwork is exactly as high as
+ * the App Store badge (Google: "the same size or larger than the other badges"; at least 28 px), with
+ * clear space of a quarter of that height on every side, the file's own transparent margin counting
+ * towards it. With the App Store badge's padding of the same quarter, both visible badges start and
+ * end at the same height in a row. CSS sizes are exact to 1/100 px; width and height attributes are
+ * rounded and only reserve the space.
  */
 export function playBadgeLayout(lang) {
-  const badge = PLAY_BADGE[lang];
-  const scale = PLAY_BADGE_HEIGHT / (badge.height - 2 * badge.marginY);
-  const clear = PLAY_BADGE_HEIGHT / 4;
+  const file = PLAY_BADGE[lang];
+  const bounds = pngOpaqueBounds(readFileSync(join(SRC, file)));
+  const visible = APP_STORE_BADGE_HEIGHT;
+  const scale = visible / (bounds.height - bounds.top - bounds.bottom);
+  const clear = visible / 4;
+  const pad = (margin) => round2(Math.max(0, clear - margin * scale));
   return {
-    file: badge.file,
-    width: Math.round(badge.width * scale),
-    height: Math.round(badge.height * scale),
-    padY: Math.max(0, Math.ceil(clear - badge.marginY * scale)),
-    padX: Math.max(0, Math.ceil(clear - badge.marginX * scale)),
+    file,
+    bounds,
+    visibleHeight: round2((bounds.height - bounds.top - bounds.bottom) * scale),
+    cssHeight: round2(bounds.height * scale),
+    width: Math.round(bounds.width * scale),
+    height: Math.round(bounds.height * scale),
+    padTop: pad(bounds.top),
+    padBottom: pad(bounds.bottom),
+    padLeft: pad(bounds.left),
+    padRight: pad(bounds.right),
     // Distance from the image box to the visible badge on the left, so it can line up with text.
-    insetX: Math.round(badge.marginX * scale),
+    insetX: round2(bounds.left * scale),
   };
 }
 
@@ -583,11 +638,11 @@ export const playListingUrl = (url, lang) => {
 const lazyAttributes = (lazy) => (lazy ? 'loading="lazy" decoding="async" ' : '');
 
 function playBadge(url, lang, root, ui, lazy) {
-  const { file, width, height, padY, padX, insetX } = playBadgeLayout(lang);
+  const { file, width, height, cssHeight, padTop, padRight, padBottom, padLeft, insetX } = playBadgeLayout(lang);
   const img =
-    `<img src="${root}${file}" width="${width}" height="${height}" ${lazyAttributes(lazy)}` +
+    `<img src="${root}${file}" width="${width}" height="${height}" style="height:${cssHeight}px" ${lazyAttributes(lazy)}` +
     `alt="${escapeHtml(ui.badgeAlt.googlePlay)}">`;
-  const style = `padding:${padY}px ${padX}px;margin-left:-${padX + insetX}px`;
+  const style = `padding:${padTop}px ${padRight}px ${padBottom}px ${padLeft}px;margin-left:-${round2(padLeft + insetX)}px`;
   return url
     ? `<a class="play-badge" style="${style}" href="${escapeHtml(playListingUrl(url, lang))}">${img}</a>`
     : `<span class="play-badge" style="${style}">${img}</span>`;
@@ -736,10 +791,10 @@ function appNav(page, root, ui) {
   });
 }
 
-/** The design system first, then the page's own CSS: the studio's, or an app's accent. */
+/** The design system (with every app's accent set); the studio's own pages add styles.css. */
 function stylesheets(page, root) {
-  const own = page.app?.theme ? `themes/${page.app.theme}.css` : 'styles.css';
-  return [DESIGN_CSS, own].map((href) => `<link rel="stylesheet" href="${root}${href}">`).join('\n');
+  const sheets = page.app ? [DESIGN_CSS] : [DESIGN_CSS, 'styles.css'];
+  return sheets.map((href) => `<link rel="stylesheet" href="${root}${href}">`).join('\n');
 }
 
 function renderPage(page, config, identity, options) {
@@ -783,7 +838,8 @@ function renderPage(page, config, identity, options) {
       ? PRELOAD_FONTS.map((font) => `<link rel="preload" href="${root}${font}" as="font" type="font/ttf" crossorigin>\n`).join('')
       : '',
     shareMeta: shareMeta(page, config),
-    bodyClass: page.app?.theme ? `theme-${page.app.theme}` : 'shell',
+    bodyClass: page.app?.theme ? `theme-${page.app.theme}` : page.template.startsWith('home.') ? 'shell home' : 'shell',
+    bodyData: page.app ? ` data-app="${page.app.slug}"` : '',
     siteName: escapeHtml(config.siteName),
     tagline: escapeHtml(config.tagline[page.lang]),
     owner: escapeHtml(config.owner),
@@ -800,15 +856,15 @@ function renderPage(page, config, identity, options) {
     studioLabel: escapeHtml(ui.studio),
     footerTagline: escapeHtml(config.tagline[page.uiLang]),
     footerApps: footerApps(config, root, page.uiLang),
-    footerSocial: socialItems(config, page.uiLang, 'social-link'),
-    footerLanguages: footerLanguages(root, page.switchRoute, page.lang, ui),
-    socialList: `<ul class="social-buttons" role="list">\n${socialItems(config, page.lang, 'social-button')}\n</ul>`,
+    footerSocial: socialItems(config, page.uiLang),
+    backToTop: escapeHtml(ui.backToTop),
     runBy: escapeHtml(ui.runBy(config.owner)),
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
     appList,
     heroScreens: content.includes('{{heroScreens}}') ? heroScreens(config.apps, root, page.lang) : '',
+    heroRings: content.includes('{{heroRings}}') ? readSrc('partials/rings.html').trim() : '',
     heroScreen: page.app && content.includes('{{heroScreen}}')
       ? screenImage(page.app, page.app.screens.hero, root, page.lang, { alt: '' })
       : '',
@@ -917,9 +973,6 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
 
   files.set(DESIGN_CSS, readSrc('design/qts.css'));
   files.set('styles.css', readSrc('styles.css'));
-  for (const name of readdirSync(join(SRC, 'themes')).filter((file) => file.endsWith('.css')).sort()) {
-    files.set(`themes/${name}`, readSrc(`themes/${name}`));
-  }
   files.set('.nojekyll', '');
   files.set('robots.txt', robotsTxt(config));
   files.set('sitemap.xml', sitemapXml(config));
@@ -938,7 +991,7 @@ export function renderSite(config, identity, { allBadges = false, year = new Dat
 /**
  * The portable part of the design system, for another site (design/export/, not served): the
  * stylesheet, the header, footer and sub-navigation partials, the social glyphs, the brand images and
- * Figtree. Copies of src/, refreshed on every build; ADOPT.md and themes/ there are written by hand.
+ * Figtree. Copies of src/, refreshed on every build; ADOPT.md there is written by hand.
  */
 export function designExport() {
   const files = new Map([[DESIGN_CSS, readFileSync(join(SRC, 'design', DESIGN_CSS))]]);

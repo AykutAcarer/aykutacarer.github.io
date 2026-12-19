@@ -16,7 +16,7 @@ import {
   loadConfig,
   loadIdentity,
   main,
-  PLAY_BADGE_HEIGHT,
+  pngOpaqueBounds,
   playBadgeLayout,
   renderSite,
   validateConfig,
@@ -510,14 +510,15 @@ describe('Google Play badge', () => {
     assert.deepEqual(validateConfig(released), []);
     for (const lang of LANGS) {
       const source = text(live.get(`${routeFor(lang, 'breastfeed-button/')}index.html`));
-      const { width, height } = playBadgeLayout(lang);
+      const { width, height, cssHeight } = playBadgeLayout(lang);
       const badges = [
         ...source.matchAll(
-          /<a class="play-badge" style="[^"]*" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" alt="([^"]*)"><\/a>/g,
+          /<a class="play-badge" style="[^"]*" href="([^"]*)"><img src="([^"]*)" width="(\d+)" height="(\d+)" style="height:([\d.]+)px" alt="([^"]*)"><\/a>/g,
         ),
       ];
       assert.equal(badges.length, 1, lang);
-      const [, href, src, w, h, alt] = badges[0];
+      const [, href, src, w, h, css, alt] = badges[0];
+      assert.equal(Number(css), cssHeight, lang);
       assert.equal(href, `https://play.google.com/store/apps/details?id=${PLAY_ID}&amp;hl=${lang}`);
       assert.ok(src.endsWith(`img/badges/google-play-${lang}.png`), src);
       assert.deepEqual([Number(w), Number(h)], [width, height]);
@@ -550,16 +551,54 @@ describe('Google Play badge', () => {
     }
   });
 
-  it('is at least 56 px high with clear space of a quarter of its height', () => {
-    const margins = { en: [41, 41], tr: [29, 0], de: [29, 0] }; // transparent margin in the files
-    assert.ok(PLAY_BADGE_HEIGHT >= 56);
+  it('measures the transparent margin of each file from its pixels', () => {
+    const expected = { en: [41, 41, 41, 41], tr: [29, 29, 0, 0], de: [29, 29, 0, 0] }; // top, bottom, left, right
     for (const lang of LANGS) {
-      const { height, padY, padX } = playBadgeLayout(lang);
-      const scale = height / 250;
-      const [marginY, marginX] = margins[lang];
-      assert.ok(Math.abs((250 - 2 * marginY) * scale - PLAY_BADGE_HEIGHT) < 1, lang);
-      assert.ok(marginY * scale + padY >= PLAY_BADGE_HEIGHT / 4, lang);
-      assert.ok(marginX * scale + padX >= PLAY_BADGE_HEIGHT / 4, lang);
+      const bounds = pngOpaqueBounds(readFileSync(join(SRC, 'img', 'badges', `google-play-${lang}.png`)));
+      assert.deepEqual([bounds.width, bounds.height], [646, 250], lang);
+      assert.deepEqual([bounds.top, bounds.bottom, bounds.left, bounds.right], expected[lang], lang);
+    }
+  });
+
+  it('is exactly as high as the App Store badge (Google: same size or larger, at least 28 px), with clear space of a quarter of its height', () => {
+    assert.equal(APP_STORE_BADGE_HEIGHT, 48);
+    for (const lang of LANGS) {
+      const { bounds, cssHeight, visibleHeight, padTop, padBottom, padLeft, padRight } = playBadgeLayout(lang);
+      const scale = cssHeight / bounds.height;
+      const visible = (bounds.height - bounds.top - bounds.bottom) * scale;
+      assert.equal(visibleHeight, APP_STORE_BADGE_HEIGHT, lang);
+      assert.ok(Math.abs(visible - APP_STORE_BADGE_HEIGHT) < 0.02, `${lang}: ${visible}`);
+      assert.ok(visible >= 28, lang);
+      for (const [margin, pad] of [[bounds.top, padTop], [bounds.bottom, padBottom], [bounds.left, padLeft], [bounds.right, padRight]]) {
+        assert.ok(margin * scale + pad >= APP_STORE_BADGE_HEIGHT / 4 - 0.01, `${lang}: ${margin * scale + pad}`);
+      }
+    }
+  });
+
+  it('renders both badges of a row at the computed sizes: equal visible height, same top and bottom', () => {
+    const rows = [];
+    for (const [path, bytes] of live) {
+      if (!path.endsWith('.html')) continue;
+      for (const [row] of text(bytes).matchAll(/<div class="store-badges">[\s\S]*?<\/div>/g)) {
+        if (row.includes('class="app-store-badge"') && row.includes('class="play-badge"')) rows.push([path, row]);
+      }
+    }
+    assert.ok(rows.length >= 6, String(rows.length)); // the On & Off stage on each home, the app's own pages
+    for (const [path, row] of rows) {
+      const lang = row.match(/google-play-(\w+)\.png/)[1];
+      const apple = row.match(/<a class="app-store-badge" style="padding:([\d.]+)px;[^"]*"[^>]*><img [^>]*height="(\d+)"/);
+      const play = row.match(/<a class="play-badge" style="padding:([\d.]+)px ([\d.]+)px ([\d.]+)px ([\d.]+)px;[^"]*"[^>]*><img [^>]*style="height:([\d.]+)px"/);
+      assert.ok(apple && play, path);
+      const [applePad, appleHeight] = [Number(apple[1]), Number(apple[2])];
+      const [padTop, , padBottom, , cssHeight] = play.slice(1).map(Number);
+      const { bounds } = playBadgeLayout(lang);
+      const scale = cssHeight / bounds.height;
+      const appleBox = [applePad, applePad + appleHeight];
+      const playBox = [padTop + bounds.top * scale, padTop + (bounds.height - bounds.bottom) * scale];
+      assert.equal(appleHeight, APP_STORE_BADGE_HEIGHT, path);
+      assert.ok(Math.abs(playBox[0] - appleBox[0]) < 0.02 && Math.abs(playBox[1] - appleBox[1]) < 0.02, `${path}: ${playBox} vs ${appleBox}`);
+      // The two boxes are as high as each other, so a row aligned at the top keeps them level.
+      assert.ok(Math.abs(padTop + cssHeight + padBottom - (2 * applePad + appleHeight)) < 0.02, path);
     }
   });
 });

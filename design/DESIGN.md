@@ -1,14 +1,15 @@
-# qts-design 1.0.0 — the Quiet Tap Studio design system
+# qts-design 1.1.0 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
-pages and every app's pages. Each page then loads one small file of its own: `styles.css` for the
-studio home, `themes/<app>.css` for an app, which sets nothing but the app's accent.
+pages and every app's pages. The studio's own pages add `styles.css` (the home page's hero and
+sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`: an app page sets
+`data-app` on `<body>`, a stage on the studio home sets it on the stage, so both use the same values.
 
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.0.0`). Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.1.0`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -26,12 +27,24 @@ All are custom properties on `:root`, with a dark set under `prefers-color-schem
 | `--line-strong` | #7F8691 | #6B7686 | outlines (notice) |
 | `--link`, `--focus` | #1B2A44 | #EEF1F5 | links, focus ring |
 | `--teal` | #5FB3A3 | #5FB3A3 | decoration only (rings), never text on light |
-| `--warm` | #F2EBE1 | #28231F | cream panels |
+| `--bg-hero` | #F7F3EC | #101A29 | the studio home's hero (cream) |
+| `--bg-section` | #FFFFFF | #101A29 | the studio home's apps section |
+| `--ring-opacity` | 0.3 | 0.22 | the hero's teal rings; text over them stays at AA |
 | `--band` | #1B2A44 | #1B2A44 | footer, callouts, navy band |
 | `--band-text` / `--band-muted` / `--band-accent` | #F2EBE1 / #C7D0DC / #5FB3A3 | #F2EBE1 / #B9C4D2 / #5FB3A3 | on the band |
 | `--app-accent` | #1B2A44 | #5FB3A3 | the app's colour: buttons, marks, sub-headings |
 | `--app-accent-ink` | #FFFFFF | #0F1E2C | text on the accent |
 | `--app-tint` | #DFEEE9 | #12303A | the app's panels: stage, contents, "In short", contact |
+| `--app-edge` | transparent | transparent | the stage's 4 px top border (apps set it in dark mode) |
+
+The `--app-*` row holds the studio's defaults (its own legal pages). Each app overrides them:
+
+| App | Mode | Tint | Accent | Ink on accent | Edge | Also |
+| --- | --- | --- | --- | --- | --- | --- |
+| Breastfeed Button | light | #F7E6EC | #A8436A | #FFFFFF | none | page #FFFFFF, text #2B2124, muted #6E5F63, links #A8436A, lines #EAD9DF |
+| Breastfeed Button | dark | #172334 (shell surface) | #E58AAE | #101A29 | #E58AAE | links #E58AAE |
+| On & Off | light | #E3F2EE | #2F3A48 | #FFFFFF | none | |
+| On & Off | dark | #172334 (shell surface) | #C9D3DE | #101A29 | #5FB3A3 | |
 
 Type: Figtree 400, 600 and 700, self-hosted (`fonts/figtree/`, SIL OFL), with the system UI font as a
 fallback. Sizes `--text-xs` 13 px to `--text-2xl` 32 px, `--text-display` (fluid, 40–64 px) for the
@@ -51,11 +64,11 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | --- | --- | --- |
 | Header | `partials/header.html` | studio mark and name, language switch (44 px targets, current underlined) |
 | App sub-navigation | `partials/app-nav.html` | app icon and name, Overview · Privacy · Terms · Support; the current page has `aria-current="page"`, bold text and an accent bar |
-| Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow), bottom bar with © and languages, store notices under it |
-| Social links | `.social-links` > `li` > `a.social-link` (footer); `.social-buttons` > `li` > `a.social-button` (large) | the platforms' glyphs inline, `fill="currentColor"`, `aria-hidden`; the accessible name is `aria-label` on the link; `rel="me noopener"` |
+| Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); bottom bar with © on the left and "Back to top" (`#top`, the header's id) on the right, store notices under it; no language list (the header has the switch) |
+| Social links | `.social-links` > `li` > `a.social-link` (footer) | icons only: the platforms' glyphs inline, 24 px, `fill="currentColor"`, `aria-hidden`, in 44 × 44 px targets; the accessible name is `aria-label` on the link; `rel="me noopener"` |
 | Button | `a.button` | solid, in `--app-accent`, pill shape |
-| Store badges | `.store-area` > `.store-badges` > `a.app-store-badge` / `a.play-badge` | official artwork, never altered; the clear space (a quarter of the badge height) is padding set by the build; nothing may enter it |
-| Stage | `section.stage` (or `article.stage`) > `.stage-text` + `.stage-shots` or `.stage-screen` | the app on its tint; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
+| Store badges | `.store-area` > `.store-badges` > `a.app-store-badge` / `a.play-badge` | official artwork, never altered; the clear space (a quarter of the badge height) is padding set by the build; nothing may enter it. Both visible badges are 48 px high: the build measures the Play PNG's transparent margin and sizes the image so its artwork matches the App Store badge, top and bottom level (Google: the same size or larger than other badges, at least 28 px) |
+| Stage | `section.stage` (or `article.stage[data-app]`) > `.stage-text` + `.stage-shots` or `.stage-screen` | the app on its tint, with its edge on top; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
 | Section heading | `h2.section-title` in a `.section` | large, tight |
 | Feature list | `ul.feature-list` > `li` > `h3` + `p` | dot-and-ring mark in the accent |
 | Screenshot strip | `ul.shot-strip[tabindex="0"][aria-labelledby]` | sideways scroll with snap, no script; focusable so the arrow keys scroll it; every image has alt text |
@@ -68,10 +81,11 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 
 ## Accessibility rules
 
-- Contrast WCAG AA: text 4.5:1 on its background, large text and focus rings 3:1. This holds for
-  `--text`, `--muted`, `--link` on `--bg` and `--surface`; for `--text` and `--muted` on
-  `--app-tint`; for `--app-accent` on `--bg` and `--surface`; for `--app-accent-ink` on
-  `--app-accent`; and for everything on the band. Accent-coloured text is never set on the tint.
+- Contrast WCAG AA: text 4.5:1 on its background, large text, focus rings and the stage edge 3:1.
+  This holds, for the studio and for each app's set, for `--text`, `--muted`, `--link` on `--bg`,
+  `--surface` and `--app-tint`; for `--app-accent` on `--bg` and `--surface`; for
+  `--app-accent-ink` on `--app-accent`; for everything on the band; and for hero text over the
+  strongest ring pixel. Accent-coloured text is never set on the tint.
 - Focus: every interactive element shows a 3 px ring (`--focus`, band text on the band). Never
   remove outlines.
 - Targets: links and buttons in navigation, footer and lists are at least 44 × 44 px.
@@ -82,24 +96,34 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
   real descriptions.
 - No external requests from pages: fonts, icons and images are local.
 
-## An app page's accent
+## An app's accent set
 
-An app page loads `qts.css`, then `themes/<app>.css`, which sets only:
+Each app has one block in `qts.css`, light and dark, setting `--app-accent`, `--app-accent-ink`,
+`--app-tint` and `--app-edge` (and, where the app needs it, its page, text, link and line colours):
 
 ```css
-:root { --app-accent: #A8436A; --app-accent-ink: #FFFFFF; --app-tint: #EFDFE0; }
+[data-app="breastfeed-button"] { --app-accent: #A8436A; --app-accent-ink: #FFFFFF; --app-tint: #F7E6EC; … }
 @media (prefers-color-scheme: dark) {
-  :root { --app-accent: #E58AAE; --app-accent-ink: #101A29; --app-tint: #4E383C; }
+  [data-app="breastfeed-button"] { --app-accent: #E58AAE; --app-accent-ink: #101A29; --app-tint: #172334; --app-edge: #E58AAE; … }
 }
 ```
 
-Derive the tint by mixing the accent into the page colour (about 12–14 % in light, 20 % in dark), and
-check the pairs above (the tests here do it for every theme file). Breastfeed Button: rose #A8436A /
-#E58AAE. On & Off: graphite #2F3A48 / #C9D3DE (`export/themes/onandoff.css`).
+Pages turn it on with `<body data-app="<slug>">`, the studio home's stages with
+`<article class="stage" data-app="<slug>">`. In dark mode a stage sits on the shell surface and its
+edge in the app's colour marks it. No brown or beige tints, no purple. The tests check every pair
+listed under Accessibility for each set.
+
+## The studio home
+
+Sections alternate for rhythm: the hero on cream (`--bg-hero`) with the brand's ring motif (a teal
+dot and concentric rings, static, `aria-hidden`) bleeding off the right edge on wide screens and
+sitting above the hero on narrow ones; the apps on white (`--bg-section`), each stage in its app's
+set; "How we build" on the navy band, followed directly by the navy footer. In dark mode the page is
+deep navy and the stages are the slightly lighter surface.
 
 ## Adopting the system in another repository
 
 Copy `design/export/` as described in `export/ADOPT.md`. In short: serve `qts.css` at the site root
-next to `fonts/figtree/`, render the three partials with your own values, add one theme file with
-your accent, and load `qts.css` before the theme on every page. Do not edit `qts.css` there; fix it
+next to `fonts/figtree/`, render the partials with your own values, and set `data-app` on
+`<body>` to the app's slug; a new app gets its accent block here first. Do not edit `qts.css` there; fix it
 here and copy the new version.

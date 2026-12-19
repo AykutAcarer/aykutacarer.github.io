@@ -1,9 +1,46 @@
 /* Quiet Tap Studio — the studio's own pages (home). Everything shared comes from qts.css (the design
    system); this file holds only what is particular to the home page. */
 
-/* ---------- Hero: the headline, and two real screens (one per app) tilted over faint rings ---------- */
+/* ---------- Hero: the headline and two real screens (one per app), on cream, with the brand's rings
+   radiating from the right edge behind them ---------- */
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-hero);
+}
+
+/* Decorative, static. Centred on the right edge on wide screens; above the hero, top right, on
+   narrow ones. At --ring-opacity, text over a ring keeps AA contrast (tested). */
+.home-rings {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46rem;
+  max-width: none;
+  transform: translate(50%, -45%);
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 1.1;
+  opacity: var(--ring-opacity);
+  pointer-events: none;
+}
+
+.home-rings .ring-dot {
+  fill: var(--teal);
+  stroke: none;
+}
+
+@media (min-width: 56rem) {
+  .home-rings {
+    top: 50%;
+    width: min(84rem, 110vw);
+    transform: translate(50%, -50%);
+  }
+}
 
 .home-hero-inner {
+  position: relative;
   display: grid;
   gap: 2.5rem;
   align-items: center;
@@ -36,16 +73,6 @@
   justify-self: center;
 }
 
-.home-rings {
-  position: absolute;
-  inset: 8% 0 auto;
-  width: 100%;
-  fill: none;
-  stroke: var(--teal);
-  stroke-width: 1.2;
-  opacity: 0.55;
-}
-
 .home-screen {
   position: absolute;
   width: 47%;
@@ -75,16 +102,16 @@
   }
 }
 
-/* ---------- Apps: each stage in its own tint (teal mist for On & Off, cream for Breastfeed Button) ---------- */
+/* ---------- Apps: on white, each stage in its app's colours (qts.css, [data-app]) ---------- */
 
-.stage[data-app="breastfeed-button"] {
-  --app-tint: var(--warm);
+.home-apps {
+  padding: clamp(4rem, 9vw, 6.5rem) 0;
+  background: var(--bg-section);
 }
 
 /* ---------- How we build: the navy band ---------- */
 
 .home-build {
-  margin-top: clamp(4rem, 9vw, 7rem);
   padding: clamp(3rem, 7vw, 5rem) 0;
   background: var(--band);
   color: var(--band-text);
@@ -127,8 +154,14 @@
   font-size: 1.125rem;
 }
 
-/* ---------- Follow ---------- */
+/* ---------- The footer follows the navy band directly, divided by a line ---------- */
 
-.home-follow {
-  padding-top: clamp(4rem, 9vw, 6.5rem);
+.home .site-footer {
+  margin-top: 0;
+  border-top: 1px solid var(--band-line);
+}
+
+/* The header sits on the hero's cream. */
+.home .site-header {
+  background: var(--bg-hero);
 }

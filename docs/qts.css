@@ -1,7 +1,17 @@
-/*! qts-design 1.0.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.1.0 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
-   An app page sets only --app-accent, --app-accent-ink and --app-tint (light and dark).
-   No external requests: Figtree is self-hosted next to this file in fonts/figtree/. */
+   Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
+   a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
+   to this file in fonts/figtree/.
+
+   Changelog
+   1.1.0  Accent sets per app in this file ([data-app]), with --app-edge (the stage's top border in
+          dark mode); Breastfeed Button pink, On & Off teal stage. Hero and section backgrounds
+          (--bg-hero, --bg-section) and the ring motif (--ring-opacity). Footer: icon-only social
+          links, the contact link as a word, no language list, "Back to top". Google Play badge as
+          high as the App Store badge. Removed: --warm, the large social buttons, the footer list of
+          languages.
+   1.0.0  First version. */
 
 /* ---------- Fonts ---------- */
 
@@ -45,17 +55,24 @@
   --link: #1B2A44;
   --focus: #1B2A44;
   --teal: #5FB3A3;
-  --warm: #F2EBE1;
   --placeholder-bg: #EFE8DD;
+
+  /* Backgrounds of the studio home's sections: the hero on cream, the apps on white; the rings of
+     the hero at this opacity keep text above them at AA. */
+  --bg-hero: #F7F3EC;
+  --bg-section: #FFFFFF;
+  --ring-opacity: 0.3;
 
   /* The app's own colour. The studio's defaults; an app page overrides all three.
      --app-accent: buttons, marks, sub-headings (text on --bg and --surface: 4.5:1 or more).
      --app-accent-ink: text on --app-accent.
      --app-tint: panels (stage, contents list, "In short"); --text and --muted on it: 4.5:1 or more.
+     --app-edge: the stage's top border (dark mode: the stage sits on a surface, the edge marks it).
      Accent-coloured text is never set on the tint. */
   --app-accent: #1B2A44;
   --app-accent-ink: #FFFFFF;
   --app-tint: #DFEEE9;
+  --app-edge: transparent;
 
   /* The navy band: callouts, "How we build" and the footer */
   --band: #1B2A44;
@@ -121,8 +138,10 @@
     --line-strong: #6B7686;
     --link: #EEF1F5;
     --focus: #EEF1F5;
-    --warm: #28231F;
     --placeholder-bg: #243042;
+    --bg-hero: #101A29;
+    --bg-section: #101A29;
+    --ring-opacity: 0.22;
     --app-accent: #5FB3A3;
     --app-accent-ink: #0F1E2C;
     --app-tint: #12303A;
@@ -133,6 +152,52 @@
     --band-line: #3A4A64;
     --shadow: rgba(0, 0, 0, 0.55);
     --screen-edge: rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* ---------- Accent sets, one per app ---------- */
+
+/* Breastfeed Button: pink. Light: white page, pink panels, warm dark text. Dark: the shell's navy,
+   stages on the surface with a pink top edge. No brown, no beige. */
+[data-app="breastfeed-button"] {
+  --bg: #FFFFFF;
+  --text: #2B2124;
+  --muted: #6E5F63;
+  --line: #EAD9DF;
+  --link: #A8436A;
+  --app-accent: #A8436A;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #F7E6EC;
+  --app-edge: transparent;
+  color: var(--text);
+}
+
+/* On & Off: graphite accent, teal stage. */
+[data-app="onandoff"] {
+  --app-accent: #2F3A48;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #E3F2EE;
+  --app-edge: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app="breastfeed-button"] {
+    --bg: #101A29;
+    --text: #EEF1F5;
+    --muted: #AEB8C6;
+    --line: #26344A;
+    --link: #E58AAE;
+    --app-accent: #E58AAE;
+    --app-accent-ink: #101A29;
+    --app-tint: #172334;
+    --app-edge: #E58AAE;
+  }
+
+  [data-app="onandoff"] {
+    --app-accent: #C9D3DE;
+    --app-accent-ink: #101A29;
+    --app-tint: #172334;
+    --app-edge: #5FB3A3;
   }
 }
 
@@ -481,21 +546,7 @@ a:hover {
   margin: 0;
 }
 
-.footer-contact {
-  padding-top: var(--s2);
-}
-
-.footer-contact-label {
-  display: block;
-  line-height: 1.3;
-}
-
-.footer-contact a {
-  min-height: 2rem;
-  overflow-wrap: anywhere;
-}
-
-/* The bottom bar: copyright on the left, the language links on the right. */
+/* The bottom bar: copyright on the left, "Back to top" on the right. */
 .footer-bar {
   display: flex;
   flex-wrap: wrap;
@@ -507,33 +558,13 @@ a:hover {
   border-top: 1px solid var(--band-line);
 }
 
-.copyright {
+.copyright,
+.back-to-top {
   margin: 0;
 }
 
-.footer-langs {
-  display: flex;
-  gap: var(--s1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.footer-langs a {
-  justify-content: center;
-  min-width: var(--target);
-  color: var(--band-muted);
+.back-to-top a {
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-}
-
-.footer-langs a:hover,
-.footer-langs a[aria-current="page"] {
-  color: var(--band-text);
-  text-decoration: underline;
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 0.35em;
 }
 
 @media (max-width: 37.49rem) {
@@ -558,20 +589,18 @@ a:hover {
 
 /* ---------- Social links: the platforms' glyphs (Simple Icons, CC0), in currentColor ---------- */
 
-/* Footer: a row of icons, the platform's name small under each. */
+/* Icons only, one optical size, each in a 44 px target; the link carries the name. */
 .social-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1) var(--s3);
+  gap: var(--s1);
+  margin-left: calc((1.5rem - var(--target)) / 2);
 }
 
 .social-link {
-  flex-direction: column;
   justify-content: center;
-  gap: var(--s1);
-  min-width: var(--target);
-  padding: var(--s1) 0;
-  text-decoration: none;
+  width: var(--target);
+  min-height: var(--target);
 }
 
 .social-link svg {
@@ -581,62 +610,8 @@ a:hover {
   fill: currentColor;
 }
 
-.social-name {
-  font-size: var(--text-xs);
-  line-height: 1.2;
-}
-
-.social-link:hover .social-name {
-  text-decoration: underline;
-}
-
-/* Larger icon buttons in a row (the home page's "Follow"). */
-.social-buttons {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.social-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s2);
-  min-height: 6.5rem;
-  padding: var(--s4) var(--s2);
-  background: var(--app-tint);
-  border-radius: var(--radius-lg);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.social-button svg {
-  display: block;
-  width: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
-  height: auto;
-  fill: currentColor;
-}
-
-.social-button .social-name {
-  font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 0.0625rem;
-  text-underline-offset: 0.2em;
-}
-
-.social-button:hover {
-  background: var(--warm);
-}
-
-@media (min-width: 48rem) {
-  .social-buttons {
-    gap: var(--s4);
-  }
+.social-link:hover svg {
+  opacity: 0.8;
 }
 
 /* ---------- Buttons ---------- */
@@ -670,6 +645,7 @@ a:hover {
 .store-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--s3);
 }
 
@@ -689,8 +665,10 @@ a:hover {
   max-width: none;
 }
 
-/* Keeps the exact proportions of Apple's artwork; the width attribute is rounded. */
-.app-store-badge img {
+/* Keep the exact proportions of the artwork; the width attribute is rounded (the Play image's exact
+   height is set inline by the build, so its visible badge is as high as the App Store badge). */
+.app-store-badge img,
+.play-badge img {
   width: auto;
 }
 
@@ -730,6 +708,7 @@ a:hover {
   align-items: center;
   padding: clamp(1.5rem, 5vw, 4rem);
   background: var(--app-tint);
+  border-top: 4px solid var(--app-edge);
   border-radius: var(--radius-stage);
 }
 
