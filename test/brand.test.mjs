@@ -276,6 +276,44 @@ describe('header and footer', () => {
     assert.doesNotMatch(css, /app-subnav-name/);
   });
 
+  it('lifts a showcase screen on hover only for a fine pointer, at once with reduced motion; at rest equal, upright, apart', () => {
+    const css = text(site.get('qts.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+    // The block of a media query, by matching braces.
+    const blockOf = (opening) => {
+      const start = css.indexOf(opening);
+      assert.ok(start >= 0, opening);
+      let depth = 0;
+      for (let i = css.indexOf('{', start); i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}' && --depth === 0) return css.slice(start, i + 1);
+      }
+      throw new Error(opening);
+    };
+    const hover = blockOf('@media (hover: hover) and (pointer: fine)');
+    assert.match(hover, /\.showcase figure \{\s*transition: transform 220ms ease-out, opacity 220ms ease-out;/);
+    assert.match(hover, /\.showcase figure:hover \{\s*z-index: 1;\s*transform: scale\(1\.1\);/);
+    assert.match(hover, /\.showcase figure:hover img \{\s*box-shadow: var\(--shadow-screen-lift\);/);
+    // Its own rule, so a browser without :has() drops only this one.
+    assert.match(hover, /\n  \.showcase:has\(figure:hover\) figure:not\(:hover\) \{\s*transform: scale\(0\.96\);\s*opacity: 0\.6;\s*\}/);
+    // No showcase hover rule, :has() or transition outside that query.
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.showcase figure \{\s*transition: none;\s*\}\s*\}/)?.[0];
+    assert.ok(reduced, 'reduced-motion rule');
+    const rest = css.replace(hover, '').replace(reduced, '');
+    const showcaseRules = [...rest.matchAll(/([^{}]*\.showcase[^{}]*)\{([^}]*)\}/g)];
+    assert.ok(showcaseRules.length >= 8);
+    for (const [, selector, body] of showcaseRules) {
+      assert.doesNotMatch(selector, /:hover|:has\(/, selector);
+      assert.doesNotMatch(body, /transform|rotate|opacity|z-index|transition|margin-(left|right|inline): -/, selector);
+    }
+    // The gap, and the row padded by the growth.
+    assert.match(css, /--showcase-gap: clamp\(1rem, 3vw, 2rem\);/);
+    assert.match(css, /\n\.showcase \{[^}]*padding: calc\(var\(--shot-max\) \* 0\.125\) calc\(var\(--shot-max\) \* 0\.05\);/);
+    // The figures are not links and take no focus.
+    for (const [path, source] of pages) {
+      for (const [list] of source.matchAll(/<ul class="showcase"[\s\S]*?<\/ul>/g)) assert.doesNotMatch(list, /<a |tabindex/, path);
+    }
+  });
+
   it('keeps the landing page simple: no sub-navigation, no privacy callout, no bottom link list; a row of pill links instead', () => {
     const MORE = { en: 'More about Breastfeed Button', tr: 'Emzirme Butonu hakkında', de: 'Mehr zu Stillknopf' };
     const PILLS = { en: ['Privacy', 'Terms', 'Support'], tr: ['Gizlilik', 'Şartlar', 'Destek'], de: ['Datenschutz', 'Nutzungsbedingungen', 'Support'] };
@@ -347,7 +385,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.4\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.5\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -575,21 +613,66 @@ describe('URLs that must never break', () => {
     assert.deepEqual(baseline.paths.filter((path) => !site.has(path)), []);
   });
 
+  // One run of headless Chrome over every page at four widths, shared by the layout tests.
+  const htmlPages = [...site.keys()].filter((path) => path.endsWith('.html')).sort();
+  const widths = [320, 375, 768, 1280];
+  let layoutRun = null;
+  const layout = () => (layoutRun ??= measureOverflow(site, chromePath(), htmlPages, widths));
+
   it('never needs sideways scrolling: no page is wider than 320, 375, 768 or 1280 px, and nothing scrolls on the x axis', { timeout: 300000 }, async (t) => {
-    const chrome = chromePath();
-    if (chrome === null) {
+    if (chromePath() === null) {
       t.skip('Chrome not found (set CHROME_PATH to measure)');
       return;
     }
-    const htmlPages = [...site.keys()].filter((path) => path.endsWith('.html')).sort();
-    const widths = [320, 375, 768, 1280];
-    const results = await measureOverflow(site, chrome, htmlPages, widths);
+    const results = await layout();
     assert.equal(results.length, htmlPages.length * widths.length);
     const wide = results.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth).map(({ page, width, scrollWidth }) => `${page} @${width}: ${scrollWidth}px`);
     const scrollers = results.filter(({ scrollers: list }) => list.length).map(({ page, width, scrollers: list }) => `${page} @${width}: ${list.join(', ')}`);
     assert.deepEqual(wide, []);
     assert.deepEqual(scrollers, []);
     for (const { clientWidth, width } of results) assert.equal(clientWidth, width);
+  });
+
+  it('lays out every showcase without touching screens: equal and top-aligned in a row, gaps at all four widths', { timeout: 300000 }, async (t) => {
+    if (chromePath() === null) {
+      t.skip('Chrome not found (set CHROME_PATH to measure)');
+      return;
+    }
+    const results = await layout();
+    const withShowcase = results.filter(({ showcases }) => showcases.length);
+    // The three landing pages and the three home pages (two stages each), at every width.
+    assert.equal(withShowcase.length, 6 * widths.length);
+    const problems = [];
+    for (const { page, width, showcases } of withShowcase) {
+      for (const [index, { figures, images }] of showcases.entries()) {
+        const where = `${page} @${width} showcase ${index + 1}`;
+        if (figures.length !== 3 || images.length !== 3) problems.push(`${where}: ${figures.length} figures`);
+        // No two figure boxes meet; the gap is at least 16 px (rows or columns).
+        for (let i = 0; i < figures.length; i++) {
+          for (let j = i + 1; j < figures.length; j++) {
+            const [a, b] = [figures[i], figures[j]];
+            const apart = Math.max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3]);
+            if (apart < 16 - 0.5) problems.push(`${where}: figures ${i + 1} and ${j + 1} are ${apart.toFixed(1)} px apart`);
+          }
+        }
+        const sizes = images.map(([left, top, right, bottom]) => [right - left, bottom - top]);
+        if (width >= 480) {
+          // One row: equal screens on one top line.
+          const [w0, h0] = sizes[0];
+          if (!sizes.every(([w, h]) => Math.abs(w - w0) <= 0.5 && Math.abs(h - h0) <= 0.5)) problems.push(`${where}: sizes ${JSON.stringify(sizes)}`);
+          if (!images.every(([, top]) => Math.abs(top - images[0][1]) <= 0.5)) problems.push(`${where}: tops differ`);
+          // The main screen in the middle.
+          if (!(images[1][2] < images[0][0] && images[0][2] < images[2][0])) problems.push(`${where}: order`);
+          const max = page.includes('breastfeed-button/') ? 240 : 200;
+          if (sizes[0][0] > max + 0.5) problems.push(`${where}: ${sizes[0][0]} px wide`);
+        } else {
+          // The main screen above, the other two side by side under it, equal.
+          if (!(images[0][3] < images[1][1] && Math.abs(images[1][1] - images[2][1]) <= 0.5)) problems.push(`${where}: stacking`);
+          if (Math.abs(sizes[1][0] - sizes[2][0]) > 0.5) problems.push(`${where}: side sizes`);
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
   });
 
   it('keeps every id of the baseline on its page', () => {
@@ -819,9 +902,9 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.4.0, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.5.0, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.4.0', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const value of ['qts-design 1.5.0', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
     assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });

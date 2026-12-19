@@ -33,7 +33,13 @@ function measure(frame, page, width) {
   const scrollers = [...doc.querySelectorAll('*')]
     .filter((el) => ['auto', 'scroll'].includes(view.getComputedStyle(el).overflowX))
     .map((el) => el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).trim().replace(/\\s+/g, '.') : ''));
-  results.push({ page, width, scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, scrollers });
+  const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((n) => Math.round(n * 100) / 100); };
+  // Each showcase at rest: the boxes of its figures and of their screens (images).
+  const showcases = [...doc.querySelectorAll('.showcase')].map((list) => ({
+    figures: [...list.querySelectorAll(':scope > li > figure')].map(box),
+    images: [...list.querySelectorAll(':scope > li > figure > img')].map(box),
+  }));
+  results.push({ page, width, scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, scrollers, showcases });
 }
 function run(width) {
   return new Promise((done) => {
@@ -55,7 +61,10 @@ Promise.all(widths.map(run)).then(() => {
 });
 </script></body></html>`;
 
-/** Resolves to [{ page, width, scrollWidth, clientWidth, scrollers }] for every page and width. */
+/**
+ * Resolves to [{ page, width, scrollWidth, clientWidth, scrollers, showcases }] for every page and
+ * width; showcases lists, per .showcase, the [left, top, right, bottom] boxes of its figures and images.
+ */
 export async function measureOverflow(site, chrome, pages, widths) {
   const harness = HARNESS(pages, widths);
   const server = createServer((request, response) => {

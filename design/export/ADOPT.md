@@ -1,4 +1,4 @@
-# Adopting qts-design 1.4.0 in onandoff-site
+# Adopting qts-design 1.5.0 in onandoff-site
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the
@@ -99,8 +99,20 @@ notices are, e.g. its Impressum or legal notice), under a heading "Trademarks", 
 ## 4. Components to use
 
 **Showcase** — replaces the scrolling screenshot strip; nothing on the site scrolls sideways.
-Exactly three screens; the first is the main one (`qts.css` draws it in the middle and in front on
-wide screens, large on top below 480 px). On the landing page each screen has a short caption:
+Exactly three screens; the first is the main one. `qts.css` does all of the layout:
+
+- At rest the three are equal, upright and top-aligned, with a gap of clamp(16px, 3vw, 32px); they
+  never touch. From 480 px they stand in one row with the main one in the middle (at most 240 px
+  wide each on a landing page, 200 px on a home stage); below 480 px the main one is large and
+  centred, the other two side by side under it.
+- Hover lift, only with a mouse or trackpad (`@media (hover: hover) and (pointer: fine)`) from
+  480 px: the screen under the pointer grows to `scale(1.1)` and comes forward with a deeper shadow;
+  the other two step back to 96 % and 60 % opacity (`:has()`; browsers without it grow only the
+  hovered screen). 220 ms ease-out; with `prefers-reduced-motion: reduce` the change is instant.
+- On touch screens there is no hover effect: the layout at rest only. No script; do not make the
+  figures links or focusable.
+
+On the landing page each screen has a short caption:
 
 ```html
 <ul class="showcase" role="list" aria-labelledby="screens-heading">

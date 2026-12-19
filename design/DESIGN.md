@@ -1,4 +1,4 @@
-# qts-design 1.4.0 — the Quiet Tap Studio design system
+# qts-design 1.5.0 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
@@ -9,7 +9,7 @@ sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`:
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.4.0`), with a short changelog under it. Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.5.0`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -73,7 +73,7 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | Stage | `section.stage` (or `article.stage[data-app]`) > `.stage-text` + `ul.showcase` or `.stage-screen` | the app on its tint, with its edge on top; `.stage-hero` for an app page's opening, with `h1.stage-title`, `.stage-tagline`, `.stage-summary` |
 | Section heading | `h2.section-title` in a `.section` | large, tight |
 | Feature list | `ul.feature-list` > `li` > `h3` + `p` | dot-and-ring mark in the accent |
-| Showcase | `ul.showcase[role="list"][aria-labelledby or aria-label]` > `li` > `figure` > `img` (+ `figcaption`) | exactly three screens, static (no script, no animation), never scrolling sideways at any width. The first item is the main screen. From 768 px: one row, the main screen in the middle and in front, the side screens at 85 %, a little lower and partly behind it, soft shadow, phone-screen corners, no device frame. 480–767 px: one row of three equal screens, no overlap. Below 480 px: the main screen large and centred, the other two side by side under it. Images keep `width`/`height`, `loading="lazy"`, `decoding="async"` and real alt texts. Captions (`figcaption`, short) on an app's landing page; none on the home stages. Replaces the screenshot strip |
+| Showcase | `ul.showcase[role="list"][aria-labelledby or aria-label]` > `li` > `figure` > `img` (+ `figcaption`) | exactly three screens, no script, never scrolling sideways. At rest: equal size, upright, top-aligned, never touching, with a gap of clamp(16px, 3vw, 32px); the row is padded by the hover growth so nothing reaches past it. From 480 px one row, the first (main) screen in the middle, each screen at most 240 px wide on a landing page and 200 px on a home stage; below 480 px the main screen large and centred, the other two side by side under it. Hover lift, only for a fine pointer that can hover (`(hover: hover) and (pointer: fine)`) and from 480 px: the screen under the pointer scales to 110 % and comes forward with `--shadow-screen-lift`; with `:has()` the others scale to 96 % at 60 % opacity (without `:has()` only the hovered one grows); captions move with their screen; 220 ms ease-out, instant with reduced motion. Touch screens get the layout at rest. The figures are not links and take no focus. Images keep `width`/`height`, `loading="lazy"`, `decoding="async"` and real alt texts. Captions (short) on an app's landing page; none on the home stages |
 | Callout | `.callout` | navy panel for the page's key promise (not on an app's landing page, whose hero and features already say it) |
 | Notice | `.notice` | outlined panel (not medical advice, drafts) |
 | Link row | `nav.app-links` > `ul` | an app's other pages at the end of a legal or support page |

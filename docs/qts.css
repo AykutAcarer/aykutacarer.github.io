@@ -1,10 +1,15 @@
-/*! qts-design 1.4.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.5.0 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
    Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
    a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
    to this file in fonts/figtree/.
 
    Changelog
+   1.5.0  Showcase: three equal, upright screens with a gap of clamp(16px, 3vw, 32px), top-aligned,
+          never touching (max 240 px wide on landing pages, 200 px on home stages); hover lift for
+          fine pointers (the hovered screen to 110 % and forward, the others to 96 % and 60 %
+          opacity via :has(), 220 ms ease-out, instant with reduced motion). Removed the larger
+          middle screen and the overlap. New token --shadow-screen-lift.
    1.4.0  Showcase (.showcase): three screens, static, never scrolling sideways, on app landing
           pages (with captions) and home stages (without); replaces the screenshot strip
           (.shot-strip) and the stage's screen list (.stage-shots).
@@ -132,6 +137,7 @@
 
   /* Shadows: navy-tinted, only under screens and icons */
   --shadow-screen: 0 0 0 1px var(--screen-edge), 0 22px 40px -24px var(--shadow);
+  --shadow-screen-lift: 0 0 0 1px var(--screen-edge), 0 32px 56px -26px var(--shadow);
   --shadow-icon: 0 14px 28px -14px var(--shadow);
 
   /* Layout */
@@ -950,30 +956,38 @@ h1.stage-title {
   color: var(--muted);
 }
 
-/* ---------- Showcase: three screens, static, never wider than the page ---------- */
+/* ---------- Showcase: three equal screens with gaps; a hovered one lifts ---------- */
 
 /* Markup: ul.showcase > li > figure > img (+ figcaption on an app's landing page). The first screen
-   is the main one. Below 480 px it stands large and centred, the other two side by side under it;
-   from 480 px the three stand in one row, equal, the main one in the middle; from 768 px the side
-   screens are smaller (85 %), a little lower and partly behind the main one. No scrolling, no
-   script, no animation. */
+   is the main one: in the middle from 480 px, large and centred above the other two below 480 px.
+   At rest the screens are equal, upright, top-aligned and never touch: the gap is wider than a
+   hovered screen grows (5 % of its width on each side), and the row is padded by that growth, so
+   nothing reaches past the showcase. No script; nothing scrolls sideways. */
 .showcase {
+  --shot-max: 15rem;
+  --showcase-gap: clamp(1rem, 3vw, 2rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s5) var(--s4);
+  gap: var(--showcase-gap);
   align-items: start;
   margin: 0;
-  padding: 0;
+  padding: calc(var(--shot-max) * 0.125) calc(var(--shot-max) * 0.05);
   list-style: none;
+}
+
+/* On a home stage the screens are smaller. */
+.stage .showcase {
+  --shot-max: 12.5rem;
 }
 
 .showcase > li:first-child {
   grid-column: 1 / -1;
   justify-self: center;
-  width: min(78%, 18rem);
+  width: min(100%, var(--shot-max));
 }
 
 .showcase figure {
+  position: relative;
   margin: 0;
 }
 
@@ -995,8 +1009,8 @@ h1.stage-title {
 
 @media (min-width: 30rem) {
   .showcase {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s4);
+    grid-template-columns: repeat(3, minmax(0, var(--shot-max)));
+    justify-content: center;
   }
 
   .showcase > li:first-child {
@@ -1017,33 +1031,34 @@ h1.stage-title {
   }
 }
 
-@media (min-width: 48rem) {
-  .showcase {
-    column-gap: 0;
-    max-width: 52rem;
-    margin-inline: auto;
+/* Hover lift, for a mouse or trackpad only (touch screens keep the layout at rest), in the row
+   layout: the screen under the pointer grows to 110 % and comes forward with a deeper shadow; with
+   :has(), the other two step back to 96 % and 60 % opacity. Without :has() only the hovered screen
+   grows. Captions move with their figure. The figures are not links and take no focus. */
+@media (hover: hover) and (pointer: fine) and (min-width: 30rem) {
+  .showcase figure {
+    transition: transform 220ms ease-out, opacity 220ms ease-out;
   }
 
-  .showcase > li:first-child {
-    position: relative;
+  .showcase figure:hover {
     z-index: 1;
+    transform: scale(1.1);
   }
 
-  /* Scaled from their inner top corner, then moved 9 % under the main screen and 7 % down: they
-     stay inside their own columns' outer edges, so nothing reaches past the showcase. */
-  .showcase > li:nth-child(2) {
-    transform-origin: right top;
-    transform: translate(9%, 7%) scale(0.85);
+  .showcase figure:hover img {
+    box-shadow: var(--shadow-screen-lift);
   }
 
-  .showcase > li:nth-child(3) {
-    transform-origin: left top;
-    transform: translate(-9%, 7%) scale(0.85);
+  .showcase:has(figure:hover) figure:not(:hover) {
+    transform: scale(0.96);
+    opacity: 0.6;
   }
+}
 
-  /* The side captions are drawn at 85 %: set them larger so they read at the same size. */
-  .showcase > li:not(:first-child) figcaption {
-    font-size: calc(var(--text-sm) / 0.85);
+/* Reduced motion: the same change, at once. */
+@media (prefers-reduced-motion: reduce) {
+  .showcase figure {
+    transition: none;
   }
 }
 
