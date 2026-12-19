@@ -670,7 +670,7 @@ describe('app page', () => {
 
     it(`(${lang}) shows six iPhone screenshots with their alt texts, after the feature list`, () => {
       const source = html(`${routeFor(lang, 'breastfeed-button/')}index.html`);
-      const order = ['features-heading', 'screens-heading', 'private-heading'].map((id) => source.indexOf(`aria-labelledby="${id}"`));
+      const order = ['features-heading', 'screens-heading', 'medical-heading'].map((id) => source.indexOf(`aria-labelledby="${id}"`));
       assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
       // The strip scrolls sideways: keyboard users must be able to reach it.
       assert.match(source, /<ul class="shot-strip" role="list" tabindex="0" aria-labelledby="screens-heading">/);

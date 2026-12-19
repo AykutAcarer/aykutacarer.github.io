@@ -1,4 +1,4 @@
-# qts-design 1.2.0 — the Quiet Tap Studio design system
+# qts-design 1.3.0 — the Quiet Tap Studio design system
 
 One stylesheet (`src/design/qts.css`, served at `/qts.css`) and three partials
 (`src/design/partials/`) give every page of the studio the same look: the studio home, its legal
@@ -9,7 +9,7 @@ sections). Every app's accent set is a `[data-app="<slug>"]` block in `qts.css`:
 This folder is not served. `design/export/` holds a copy for other sites (see `export/ADOPT.md`);
 the build refreshes it from `src/`, and a test checks the two are identical.
 
-The version is the first line of `qts.css` (`qts-design 1.2.0`), with a short changelog under it. Raise it when a token or a
+The version is the first line of `qts.css` (`qts-design 1.3.0`), with a short changelog under it. Raise it when a token or a
 component changes: the patch number for a fix, the minor for something new, the major when markup that
 uses the system has to change.
 
@@ -63,7 +63,8 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | Component | Markup | Notes |
 | --- | --- | --- |
 | Header | `partials/header.html` | studio mark and name, language switch (44 px targets, current underlined) |
-| App sub-navigation | `partials/app-nav.html` | app icon and name, Overview · Privacy · Terms · Support; the current page has `aria-current="page"`, bold text and an accent bar |
+| App sub-navigation | `partials/app-nav.html`: `nav.app-subnav[aria-label=<app name>]` > `ul.pill-links` > `a.pill` | on an app's sub-pages only (privacy, terms, support), never on its landing page; the four links Overview · Privacy · Terms · Support and nothing else (no app name, no icon), as compact pills (36 px drawn, 44 px hit area); the current page has `aria-current="page"`, bold text, the tint fill and the accent outline |
+| Pill links | `ul.pill-links[role="list"]` > `li` > `a.pill` | small links (`--text-sm`, weight 600) in a rounded outline of the app accent at 40 %, 44 px high, no underline at rest; on hover and keyboard focus the tint fills them, the outline turns solid and the text is underlined; the row wraps |
 | Footer | `partials/footer.html` | navy band, four columns (brand · apps · studio · follow); the contact link is the word "Contact" (the address only as the `mailto:` target, never visible); links without underline, underlined on hover and keyboard focus; bottom bar with the © line only; no language list (the header has the switch); no store notices (they go on the legal page, see below) |
 | Back to top | `a.to-top[href="#top"][aria-label]` after the footer, with an inline up-arrow (stroke 2, round caps) | floating, fixed bottom right (16 px, safe-area aware), round 44 px; the page surface at 70 % with a blur behind it (solid where backdrop-filter is missing), a 1 px border in the arrow's colour at 25 %, a soft shadow; shown after about one screen of scrolling where CSS scroll-driven animations exist (always shown elsewhere; with reduced motion it appears without a fade); the footer keeps room for it on narrow screens |
 | Social links | `.social-links` > `li` > `a.social-link` (footer) | icons only: the platforms' glyphs inline, 24 px, `fill="currentColor"`, `aria-hidden`, in 44 × 44 px targets; the accessible name is `aria-label` on the link; `rel="me noopener"` |
@@ -73,12 +74,22 @@ No purple anywhere: every colour's hue stays outside 260–310°, checked by the
 | Section heading | `h2.section-title` in a `.section` | large, tight |
 | Feature list | `ul.feature-list` > `li` > `h3` + `p` | dot-and-ring mark in the accent |
 | Screenshot strip | `ul.shot-strip[tabindex="0"][aria-labelledby]` | sideways scroll with snap, no script; focusable so the arrow keys scroll it; every image has alt text |
-| Callout | `.callout` | navy panel for the page's key promise |
+| Callout | `.callout` | navy panel for the page's key promise (not on an app's landing page, whose hero and features already say it) |
 | Notice | `.notice` | outlined panel (not medical advice, drafts) |
-| Link row | `nav.app-links` > `ul` | an app's other pages at the end of a page |
+| Link row | `nav.app-links` > `ul` | an app's other pages at the end of a legal or support page |
+| More about the app | `nav.app-more[aria-label]` > `ul.pill-links` | the last row of an app's landing page: its Privacy · Terms · Support pages as pill links; named "More about <app>" ("<app> hakkında", "Mehr zu <app>") |
 | Prose | `.legal-head` (`h1` + `p.meta` version/date line), `nav.toc` (always at the top), `article.legal` or `.prose` | `h2` sections, `h3` sub-headings in the accent, lists, tables, `dl.terms-list`, `.in-short`, `.placeholder`, `.draft-note` |
 | FAQ | `section.faq` > `.faq-item` > `h2` + `p`; `.contact-box` above | items stay open: every answer is visible and reachable by a link without script |
 | 404 | `.prose.not-found` | |
+
+## App landing page
+
+In this order, and nothing else: the hero stage (icon, name, tagline, summary, store badges, one
+screen), the feature list ("What it does"), the screenshot strip under the heading "A look inside the
+app" ("Uygulamaya bir bakış", "Ein Blick in die App"; `id="screens-heading"`), the notices (not
+medical advice and the like), then the `nav.app-more` pill row. No sub-navigation and no privacy
+callout on the landing page: the hero and the features say it, the privacy pill links to the policy.
+An id that a removed section carried moves to the section now in its place, so old links still land.
 
 ## Accessibility rules
 

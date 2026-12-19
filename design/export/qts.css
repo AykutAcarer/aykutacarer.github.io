@@ -1,10 +1,14 @@
-/*! qts-design 1.2.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.3.0 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
    Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
    a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
    to this file in fonts/figtree/.
 
    Changelog
+   1.3.0  App landing page: hero, features, "A look inside the app", notices, then a row of pill
+          links (.app-more, .pill-links, .pill) to the app's legal and help pages; no sub-navigation
+          and no privacy callout there. The sub-navigation is for the sub-pages only, without the
+          app name and icon, as compact pills (current page bold and filled).
    1.2.0  Footer links without underline (underlined on hover and keyboard focus); no store notices
           in the footer (the trademark lines belong on the legal page); "Back to top" is a floating,
           translucent arrow button (.to-top) shown after one screen of scrolling where CSS
@@ -392,72 +396,73 @@ a:hover {
   text-underline-offset: 0.35em;
 }
 
-/* ---------- App sub-navigation: Overview · Privacy · Terms · Support ---------- */
+/* ---------- Pill links: small rounded links in the app's accent ---------- */
 
-.app-subnav {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.app-subnav-row {
+/* One row that wraps; used for the landing page's legal and help links (.app-more) and the
+   sub-navigation of an app's other pages. Each pill is a 44 px target. */
+.pill-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--s5);
-}
-
-.app-subnav-name {
-  display: inline-flex;
-  align-items: center;
   gap: var(--s2);
-  min-height: var(--target);
-  color: var(--text);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.app-subnav-name:hover {
-  text-decoration: underline;
-}
-
-.app-subnav-name img {
-  flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-icon);
-}
-
-.app-subnav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--s5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.app-subnav ul a {
+.pill {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-  color: var(--muted);
+  padding: 0 var(--s4);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 40%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
-  border-bottom: 0.1875rem solid transparent;
 }
 
-.app-subnav ul a:hover {
-  color: var(--text);
+.pill:hover,
+.pill:focus-visible {
+  border-color: var(--app-accent);
+  background: var(--app-tint);
   text-decoration: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
 }
 
-/* The current page: text colour, bold and a bar in the app's accent (not colour alone). */
-.app-subnav ul a[aria-current="page"] {
-  color: var(--text);
+/* The current page: bold, filled and outlined in the accent (not colour alone). */
+.pill[aria-current="page"] {
+  border-color: var(--app-accent);
+  background: var(--app-tint);
   font-weight: 700;
-  border-bottom-color: var(--app-accent);
+}
+
+/* The landing page's last row. */
+.app-more {
+  margin-top: var(--s6);
+}
+
+/* ---------- App sub-navigation (sub-pages only): Overview · Privacy · Terms · Support ---------- */
+
+/* Compact pills: 36 px drawn, the hit area stretched to 44 px. No app name or icon (the page's
+   heading names the app; the landing page has no sub-navigation). */
+.app-subnav {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-subnav .pill {
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0 var(--s3);
+}
+
+.app-subnav .pill::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
 }
 
 /* ---------- Footer: the navy band, full width ---------- */

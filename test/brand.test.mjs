@@ -238,7 +238,7 @@ describe('header and footer', () => {
     }
   });
 
-  it('marks the current page in the sub-navigation of every Breastfeed Button page', () => {
+  it('marks the current page in the sub-navigation of the Breastfeed Button sub-pages: four pills, no name or icon', () => {
     const LABELS = {
       en: ['Overview', 'Privacy', 'Terms', 'Support'],
       tr: ['Genel bakış', 'Gizlilik', 'Şartlar', 'Destek'],
@@ -247,6 +247,7 @@ describe('header and footer', () => {
     const KINDS = ['', 'privacy/', 'terms/', 'support/'];
     for (const lang of LANGS) {
       for (const [index, kind] of KINDS.entries()) {
+        if (index === 0) continue; // The landing page has none (tested below).
         const path = `${routeFor(lang, `breastfeed-button/${kind}`)}index.html`;
         const source = html(path);
         const navs = source.match(/<nav class="app-subnav"[\s\S]*?<\/nav>/g);
@@ -255,7 +256,11 @@ describe('header and footer', () => {
         // Between the header and the main content.
         assert.ok(source.indexOf('</header>') < source.indexOf(nav) && source.indexOf(nav) < source.indexOf('<main id="main">'), path);
         assert.match(nav, new RegExp(`^<nav class="app-subnav" aria-label="${BREASTFEED_NAME[lang]}" lang="${lang}">`), path);
-        const links = [...nav.matchAll(/<li><a href="([^"]*)"( aria-current="page")?>([^<]*)<\/a><\/li>/g)];
+        // Only the four links: no app name, no icon.
+        assert.doesNotMatch(nav, /app-subnav-name|<img/, path);
+        assert.match(nav, /<ul class="pill-links" role="list">/, path);
+        const links = [...nav.matchAll(/<li><a class="pill" href="([^"]*)"( aria-current="page")?>([^<]*)<\/a><\/li>/g)];
+        assert.equal(nav.match(/<a /g).length, 4, path);
         assert.deepEqual(links.map(([, , , label]) => label), LABELS[lang], path);
         assert.deepEqual(links.map(([, , current]) => Boolean(current)), KINDS.map((_, i) => i === index), path);
         const home = links[0][1];
@@ -264,6 +269,70 @@ describe('header and footer', () => {
     }
     for (const [path, source] of pages) {
       if (!path.includes('breastfeed-button/')) assert.doesNotMatch(source, /app-subnav/, path);
+    }
+    const css = text(site.get('qts.css'));
+    assert.doesNotMatch(css, /app-subnav-name/);
+  });
+
+  it('keeps the landing page simple: no sub-navigation, no privacy callout, no bottom link list; a row of pill links instead', () => {
+    const MORE = { en: 'More about Breastfeed Button', tr: 'Emzirme Butonu hakkında', de: 'Mehr zu Stillknopf' };
+    const PILLS = { en: ['Privacy', 'Terms', 'Support'], tr: ['Gizlilik', 'Şartlar', 'Destek'], de: ['Datenschutz', 'Nutzungsbedingungen', 'Support'] };
+    const SCREENS_HEADING = { en: 'A look inside the app', tr: 'Uygulamaya bir bakış', de: 'Ein Blick in die App' };
+    for (const lang of LANGS) {
+      const path = `${routeFor(lang, 'breastfeed-button/')}index.html`;
+      const source = html(path);
+      assert.doesNotMatch(source, /app-subnav/, path);
+      assert.doesNotMatch(source, /callout private|class="app-links/, path);
+      assert.ok(!/Private by design|Gizlilik, tasarımın parçası|Von Grund auf privat/.test(source), path);
+      assert.match(source, new RegExp(`<h2 id="screens-heading" class="section-title">${SCREENS_HEADING[lang]}</h2>`), path);
+      const rows = source.match(/<nav class="app-more"[\s\S]*?<\/nav>/g);
+      assert.equal(rows?.length, 1, path);
+      const [row] = rows;
+      assert.ok(row.startsWith(`<nav class="app-more" aria-label="${MORE[lang]}">`), path);
+      const links = [...row.matchAll(/<li><a class="pill" href="([^"]*)">([^<]*)<\/a><\/li>/g)];
+      assert.deepEqual(links.map(([, , label]) => label), PILLS[lang], path);
+      assert.equal(row.match(/<a /g).length, 3, path);
+      const base = `${routeFor(lang, 'breastfeed-button/')}`;
+      for (const [index, [, href]] of links.entries()) {
+        assert.ok(href.endsWith(`${base}${['privacy/', 'terms/', 'support/'][index]}`), href);
+        if (lang === 'en') assert.ok(!/(^|\/)(tr|de)\//.test(href), href);
+      }
+      // Last in the content, after the medical notice.
+      assert.ok(source.indexOf('aria-labelledby="medical-heading"') < source.indexOf(row), path);
+      assert.ok(source.indexOf(row) < source.indexOf('</main>'), path);
+    }
+    const css = text(site.get('qts.css'));
+    const pill = css.match(/\n\.pill \{[^}]*\}/)[0];
+    for (const declaration of ['min-height: var(--target);', 'border-radius: var(--radius-pill);', 'font-size: var(--text-sm);', 'text-decoration: none;', 'color-mix(in srgb, var(--app-accent) 40%, transparent)']) {
+      assert.ok(pill.includes(declaration), declaration);
+    }
+    assert.match(css, /\n\.pill:hover,\n\.pill:focus-visible \{[^}]*background: var\(--app-tint\);[^}]*text-decoration: underline;/);
+    assert.match(css, /\n\.pill-links \{[^}]*flex-wrap: wrap;/);
+    // The compact sub-navigation pills keep a 44 px hit area.
+    assert.match(css, /\n\.app-subnav \.pill::before \{[^}]*inset: -0\.25rem 0;/);
+  });
+
+  it('still lands every in-site link with a fragment on an existing id', () => {
+    const broken = [];
+    for (const [path, source] of pages) {
+      for (const [, target, id] of source.matchAll(/\shref="([^"#:]*)#([^"]+)"/g)) {
+        let file = path;
+        if (target) {
+          const parts = path.split('/').slice(0, -1);
+          for (const piece of target.split('/')) {
+            if (piece === '..') parts.pop();
+            else if (piece && piece !== '.') parts.push(piece);
+          }
+          file = target.endsWith('/') || target === '' ? [...parts, 'index.html'].join('/') : parts.join('/');
+        }
+        const page = site.get(file);
+        if (!page || !new RegExp(`\\sid="${id}"`).test(text(page))) broken.push(`${path} → ${target}#${id}`);
+      }
+    }
+    assert.deepEqual(broken, []);
+    // The old #private-heading of the landing pages lands where its callout was: on the medical notice.
+    for (const lang of LANGS) {
+      assert.match(html(`${routeFor(lang, 'breastfeed-button/')}index.html`), /<aside class="notice medical-note" id="private-heading" aria-labelledby="medical-heading">/);
     }
   });
 
@@ -276,7 +345,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.2\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.3\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -728,9 +797,9 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.2.0, the On & Off accent set, the button, the badge rule and the trademark lines in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.3.0, the On & Off accent set, the button, the badge rule, the trademark lines and the landing structure in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.2.0', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    for (const value of ['qts-design 1.3.0', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
     assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });

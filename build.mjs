@@ -289,6 +289,7 @@ const UI = {
     comingSoon: { appStore: 'Coming soon to the App Store', googlePlay: 'Coming soon to Google Play' },
     badgeAlt: { appStore: 'Download on the App Store', googlePlay: 'Get it on Google Play' },
     appLinks: (name) => `${name}: more information`,
+    appMore: (name) => `More about ${name}`,
     breadcrumb: 'Breadcrumb',
   },
   tr: {
@@ -309,6 +310,7 @@ const UI = {
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
     badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
     appLinks: (name) => `${name}: daha fazla bilgi`,
+    appMore: (name) => `${name} hakkında`,
     breadcrumb: 'Konum',
   },
   de: {
@@ -329,6 +331,7 @@ const UI = {
     comingSoon: { appStore: 'Bald im App Store', googlePlay: 'Bald bei Google Play' },
     badgeAlt: { appStore: 'Laden im App Store', googlePlay: 'Jetzt bei Google Play' },
     appLinks: (name) => `${name}: weitere Informationen`,
+    appMore: (name) => `Mehr zu ${name}`,
     breadcrumb: 'Pfad',
   },
 };
@@ -793,22 +796,33 @@ function shareMeta(page, config) {
   return lines.map((line) => `${line}\n`).join('');
 }
 
-/** Overview · Privacy · Terms · Support of an app, the current page marked. */
+/**
+ * Overview · Privacy · Terms · Support of an app as small pills, the current page marked: only on the
+ * app's sub-pages. The landing page has no sub-navigation (its hero names the app); it ends with the
+ * pill row of appPillLinks instead.
+ */
 function appNav(page, root, ui) {
-  if (!page.app) return '';
+  if (!page.app || page.kind === 'index') return '';
   const home = `${root}${routeFor(page.lang, `${page.app.slug}/`)}`;
   const items = APP_PAGES.map(({ kind, route }) => {
     const current = kind === page.kind ? ' aria-current="page"' : '';
-    return `<li><a href="${home}${route}"${current}>${escapeHtml(ui.appNav[kind])}</a></li>`;
+    return `<li><a class="pill" href="${home}${route}"${current}>${escapeHtml(ui.appNav[kind])}</a></li>`;
   }).join('\n');
   return fill(readSrc('design/partials/app-nav.html'), {}, {
     appName: escapeHtml(page.app.name[page.lang]),
-    appHome: home,
-    appIcon: page.app.icon,
     appNavItems: items,
     root,
     lang: page.lang,
   });
+}
+
+/** The landing page's last row: the app's legal and help pages as small pill links. */
+function appPillLinks(page, root, ui) {
+  const home = `${root}${routeFor(page.lang, `${page.app.slug}/`)}`;
+  const items = APP_PAGES.filter(({ kind }) => kind !== 'index')
+    .map(({ kind, route }) => `<li><a class="pill" href="${home}${route}">${escapeHtml(ui.appNav[kind])}</a></li>`)
+    .join('\n');
+  return `<nav class="app-more" aria-label="${escapeHtml(ui.appMore(page.app.name[page.lang]))}">\n<ul class="pill-links" role="list">\n${items}\n</ul>\n</nav>`;
 }
 
 /** The design system (with every app's accent set); the studio's own pages add styles.css. */
@@ -869,6 +883,7 @@ function renderPage(page, config, identity, options) {
     footerSocial: socialItems(config, page.uiLang),
     runBy: escapeHtml(ui.runBy(config.owner)),
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
+    appPillLinks: page.app && content.includes('{{appPillLinks}}') ? appPillLinks(page, root, ui) : '',
     breadcrumbLabel: ui.breadcrumb,
     languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
     appList,

@@ -1,4 +1,4 @@
-# Adopting qts-design 1.2.0 in onandoff-site
+# Adopting qts-design 1.3.0 in onandoff-site
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the
@@ -14,7 +14,9 @@ new version from here again.
 | `img/brand/qts-mark.svg` | `/img/brand/qts-mark.svg` (header and footer mark of the studio) |
 | `partials/header.html`, `partials/footer.html` | the site's templates |
 
-`partials/app-nav.html` is only for a site that hosts several apps' pages: On & Off does not need it.
+`partials/app-nav.html` is the sub-navigation of an app's sub-pages (privacy, terms, support):
+Overview · Privacy · Terms · Support as compact pills, no app name or icon. Use it there if the
+site wants it; never on the landing page.
 The other brand images (favicons, `og-image.png`, `qts-icon-512.png`) are the studio's own and
 are not used for On & Off's pages.
 
@@ -96,10 +98,29 @@ notices are, e.g. its Impressum or legal notice), under a heading "Trademarks", 
 
 ## 4. Components to use
 
+**Landing page of the app** — in this order and nothing else: the hero stage, the feature list, the
+screenshot strip under the heading **"A look inside the app"** (TR **"Uygulamaya bir bakış"**;
+`<h2 id="screens-heading" class="section-title">`), the notices, then the pill row. No
+sub-navigation, no privacy callout and no bottom link list on the landing page. The pill row:
+
+```html
+<nav class="app-more" aria-label="More about On &amp; Off">
+<ul class="pill-links" role="list">
+<li><a class="pill" href="/privacy/">Privacy</a></li>
+<li><a class="pill" href="/terms/">Terms</a></li>
+<li><a class="pill" href="/support/">Support</a></li>
+</ul>
+</nav>
+```
+
+(Turkish: `aria-label="On &amp; Off hakkında"`, Gizlilik · Şartlar · Destek; the hrefs are the
+site's own pages.) If an old link pointed at an id in a section you remove, put that id on the
+section now in its place.
+
+
 App pages there use the same markup as Breastfeed Button's here: `section.stage.stage-hero` with
 `.stage-text` (icon, `h1.stage-title`, `.stage-tagline`, `.stage-summary`, store badges) and
-`.stage-screen`; `ul.feature-list`; `ul.shot-strip` (`tabindex="0"`, `aria-labelledby`); `.callout`;
-`.notice`; legal pages with `.legal-head`, `nav.toc`, `article.legal`; support with `section.faq` >
+`.stage-screen`; `ul.feature-list`; `ul.shot-strip` (`tabindex="0"`, `aria-labelledby`); `.notice`; legal pages with `.legal-head`, `nav.toc`, `article.legal`; support with `section.faq` >
 `.faq-item`. Store badges stay official and unmodified, with their clear space; App Store first, then Google
 Play. Set each badge image's height inline: the App Store SVG `style="height:48px"` (the base rule
 `img { height: auto }` otherwise draws it at its own 40 px), and the Play PNG so its visible artwork
