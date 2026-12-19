@@ -1,4 +1,4 @@
-# Adopting qts-design 1.5.0 in onandoff-site
+# Adopting qts-design 1.6.0 in onandoff-site
 
 What the On & Off site copies from this folder, and the values it passes. The full reference is
 `design/DESIGN.md` in the studio repository. Copy files unchanged; when the system changes, copy the
@@ -42,13 +42,36 @@ Languages: **EN and TR only** (no DE). English at `/`, Turkish at `/tr/`.
 
 **Header** — `{{uiLang}}` the page language (`en` or `tr`); `{{home}}` and `{{siteName}}`: link back
 to the studio home, **`https://aykutacarer.github.io/`** (Turkish pages: `https://aykutacarer.github.io/tr/`),
-with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); `{{languageSwitch}}`:
+with the name **Quiet Tap Studio**; `{{root}}` the path to the site root (`/`); `{{languageMenu}}`
+(1.6.0 replaces `{{languageSwitch}}` and the inline `nav.lang-switch`, whose CSS is gone from
+`qts.css`): the language button and its popover, the last item of the logo row:
 
 ```html
-<nav class="lang-switch" aria-label="Language"><ul><li><a href="/" lang="en" aria-current="page">EN<span class="sr-only"> (English)</span></a></li><li><a href="/tr/" lang="tr" hreflang="tr">TR<span class="sr-only"> (Türkçe)</span></a></li></ul></nav>
+<div class="lang-picker">
+<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="Language: English"><svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"/></svg><span class="lang-code">EN</span><svg class="lang-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="lang-menu" id="lang-menu" popover>
+<nav aria-label="Choose language">
+<ul role="list">
+<li><a href="/" lang="en" hreflang="en" aria-current="page"><svg class="lang-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>English</a></li>
+<li><a href="/tr/" lang="tr" hreflang="tr">Türkçe</a></li>
+</ul>
+</nav>
+</div>
+</div>
 ```
 
-(Turkish pages: `aria-label="Dil"`, `aria-current` on TR, `hreflang="en"` on EN.)
+Turkish pages: `aria-label="Dil: Türkçe"` on the button with the code `TR`, `aria-label="Dil seçin"` on
+the nav, `aria-current="page"` and the check mark on Türkçe instead of English. Each link leads to
+the same page in that language; a page without a counterpart leads to the language's home page and
+marks the current language `aria-current="true"`. No script: `qts.css` styles the button, places the
+popover card (8 px under the row, right edges aligned; the header must stay at the top of the page and
+not be sticky) and hides it while closed only through `[popover]:not(:popover-open)`, so browsers
+without the popover API show the list as a row under the button.
+
+**What the adopting site changes:** replace its header partial with `partials/header.html` of this
+package (it has `{{languageMenu}}` where `{{languageSwitch}}` was); build the markup above instead
+of the old `nav.lang-switch` (two languages, EN and TR); delete any styles of its own for
+`.lang-switch`; keep the footer without a language switch.
 
 **Footer** — values per language:
 

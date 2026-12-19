@@ -274,6 +274,8 @@ const UI = {
   en: {
     skip: 'Skip to content',
     language: 'Language',
+    languageButton: 'Language: English',
+    chooseLanguage: 'Choose language',
     footer: 'Site information',
     impressum: 'Impressum',
     websitePrivacy: 'Website privacy',
@@ -295,6 +297,8 @@ const UI = {
   tr: {
     skip: 'İçeriğe geç',
     language: 'Dil',
+    languageButton: 'Dil: Türkçe',
+    chooseLanguage: 'Dil seçin',
     footer: 'Site bilgileri',
     impressum: 'Künye (Impressum)',
     websitePrivacy: 'Web sitesi gizliliği',
@@ -316,6 +320,8 @@ const UI = {
   de: {
     skip: 'Zum Inhalt springen',
     language: 'Sprache',
+    languageButton: 'Sprache: Deutsch',
+    chooseLanguage: 'Sprache wählen',
     footer: 'Informationen zur Website',
     impressum: 'Impressum',
     websitePrivacy: 'Datenschutz der Website',
@@ -428,16 +434,35 @@ export const rootFor = (route) => {
 
 export const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
 
-/** EN · TR · DE. Each language is its own page; the current one is marked. */
-function languageSwitch(root, route, current, ui) {
-  if (route === null) return '';
+const ICON = (size, paths) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" ` +
+  `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+
+/**
+ * The language menu at the right end of the header's logo row: a button (globe, code, chevron) that
+ * opens a popover with the three languages by their own names. No script: the popover API does the
+ * opening, light dismiss and Esc. Each language leads to the same page in that language; a page
+ * without counterparts (the Impressum, the 404 page) leads to each language's home page, and its
+ * current language is marked aria-current="true" rather than "page".
+ */
+function languageMenu(root, route, current, ui) {
+  const target = route ?? '';
+  const state = route === null ? 'true' : 'page';
   const items = LANGS.map((lang) => {
-    // The visible code stays in the accessible name (WCAG 2.5.3); the full name follows for screen readers.
-    const label = `${lang.toUpperCase()}<span class="sr-only"> (${LANG_NAMES[lang]})</span>`;
-    const state = lang === current ? ' aria-current="page"' : ` hreflang="${lang}"`;
-    return `<li><a href="${root}${routeFor(lang, route)}" lang="${lang}"${state}>${label}</a></li>`;
+    const mark = lang === current ? ` aria-current="${state}"` : '';
+    const check = lang === current ? ICON(16, '<path d="m5 12.5 4.5 4.5L19 7.5"/>').replace('<svg ', '<svg class="lang-check" ') : '';
+    return `<li><a href="${root}${routeFor(lang, target)}" lang="${lang}" hreflang="${lang}"${mark}>${check}${LANG_NAMES[lang]}</a></li>`;
   });
-  return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
+  return (
+    `<div class="lang-picker">\n` +
+    `<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="${escapeHtml(ui.languageButton)}">` +
+    ICON(16, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"/>').replace('<svg ', '<svg class="lang-globe" ') +
+    `<span class="lang-code">${current.toUpperCase()}</span>` +
+    ICON(12, '<path d="m6 9 6 6 6-6"/>').replace('<svg ', '<svg class="lang-chevron" ') +
+    `</button>\n` +
+    `<div class="lang-menu" id="lang-menu" popover>\n<nav aria-label="${escapeHtml(ui.chooseLanguage)}">\n<ul role="list">\n${items.join('\n')}\n</ul>\n</nav>\n</div>\n` +
+    `</div>`
+  );
 }
 
 /** Where an app's "Learn more" leads in a language: its page here, or its own website. */
@@ -887,7 +912,7 @@ function renderPage(page, config, identity, options) {
     appLinksLabel: page.app ? escapeHtml(ui.appLinks(page.app.name[page.lang])) : '',
     appPillLinks: page.app && content.includes('{{appPillLinks}}') ? appPillLinks(page, root, ui) : '',
     breadcrumbLabel: ui.breadcrumb,
-    languageSwitch: languageSwitch(root, page.switchRoute, page.lang, ui),
+    languageMenu: languageMenu(root, page.switchRoute, page.switchRoute === null ? page.uiLang : page.lang, ui),
     appList,
     heroScreens: content.includes('{{heroScreens}}') ? heroScreens(config.apps, root, page.lang) : '',
     heroRings: content.includes('{{heroRings}}') ? readSrc('partials/rings.html').trim() : '',

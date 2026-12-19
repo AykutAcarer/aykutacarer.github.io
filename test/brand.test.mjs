@@ -7,8 +7,9 @@ import { dirname, join, sep } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LANGS, designExport, loadConfig, renderSite, sitePages, validateConfig } from '../build.mjs';
+import { LANGS, decodePng, designExport, loadConfig, renderSite, sitePages, validateConfig } from '../build.mjs';
 import { chromePath } from './badge-measure.mjs';
+import { openChrome, serveSite } from './chrome-cdp.mjs';
 import { pageContent } from './content-snapshot.mjs';
 import { measureOverflow } from './overflow-measure.mjs';
 
@@ -191,7 +192,9 @@ describe('header and footer', () => {
       assert.equal(bar, `\n<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>\n`, path);
       assert.match(source, /<header class="site-header" id="top"/, path);
       assert.doesNotMatch(footer, /lang-switch|footer-langs|hreflang|store-legal|back-to-top/, path);
-      assert.equal(source.match(/<nav class="lang-switch"/g)?.length ?? 0, ['impressum/index.html', '404.html'].includes(path) ? 0 : 1, path);
+      // The language menu is in the header on every page, never in the footer.
+      assert.equal(source.match(/<div class="lang-picker">/g)?.length, 1, path);
+      assert.ok(source.indexOf('<div class="lang-picker">') < source.indexOf('</header>'), path);
     }
   });
 
@@ -385,7 +388,7 @@ describe('header and footer', () => {
       assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
-    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.5\.0 /);
+    assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.6\.0 /);
   });
 
   it('uses the studio favicons on its own pages and the app icon on app pages', () => {
@@ -876,6 +879,25 @@ describe('app accents (WCAG AA in light and dark)', () => {
     });
   }
 
+  for (const scheme of ['light', 'dark']) {
+    it(`keep the language button and menu at AA in ${scheme} mode, for the studio and every app`, () => {
+      const failures = [];
+      for (const [name, set] of [['studio', shell[scheme]], ...Object.keys(AGREED).map((slug) => [slug, accentSet(slug, scheme)])]) {
+        // Button text over the header (page or hero background) and its hover tint; menu text on the
+        // card and on the hovered item's tint; the focus ring on all of them.
+        for (const background of ['bg', 'bg-hero', 'app-tint', 'surface']) {
+          if (!set[background]) continue;
+          const ratio = contrast(set.text, set[background]);
+          if (ratio < 4.5) failures.push(`${name}: text on ${background} ${ratio.toFixed(2)}`);
+          const ring = contrast(set.focus, set[background]);
+          if (ring < 3) failures.push(`${name}: focus on ${background} ${ring.toFixed(2)}`);
+        }
+      }
+      assert.deepEqual(failures, []);
+      assert.match(css, /\n\.lang-menu a \{[^}]*color: var\(--text\);/);
+    });
+  }
+
   it('never sets accent-coloured text on the tint', () => {
     for (const rule of css.split('}')) {
       if (/background:\s*var\(--app-tint\)/.test(rule)) assert.doesNotMatch(rule, /(^|[^-])color:\s*var\(--app-accent\)/, rule);
@@ -902,10 +924,10 @@ describe('design export', () => {
     }
   });
 
-  it('names qts-design 1.5.0, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
+  it('names qts-design 1.6.0, the language menu, the On & Off accent set, the button, the badge rule, the trademark lines, the landing structure and the showcase with its hover lift in ADOPT.md, with EN and TR only', () => {
     const adopt = readFileSync(join(EXPORT, 'ADOPT.md'), 'utf8');
-    for (const value of ['qts-design 1.5.0', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
-    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots/);
+    for (const value of ['qts-design 1.6.0', '{{languageMenu}}', 'popovertarget="lang-menu"', 'aria-label="Dil: Türkçe"', 'aria-label="Dil seçin"', '[popover]:not(:popover-open)', 'clamp(16px, 3vw, 32px)', '(hover: hover) and (pointer: fine)', 'scale(1.1)', 'prefers-reduced-motion', 'touch', '<ul class="showcase" role="list" aria-labelledby="screens-heading">', '<figcaption>', 'no captions on the home', '<nav class="app-more" aria-label="More about On &amp; Off">', '<ul class="pill-links" role="list">', '<a class="pill" href="/privacy/">Privacy</a>', 'A look inside the app', 'Uygulamaya bir bakış', 'no privacy callout', 'class="to-top" href="#top"', 'aria-label="Başa dön"', 'style="height:48px"', 'never look smaller', 'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.', 'data-app="onandoff"', '#2F3A48', '#C9D3DE', 'https://aykutacarer.github.io/', 'EN and TR only']) assert.ok(adopt.includes(value), value);
+    assert.doesNotMatch(adopt, /footer-langs|themes\/onandoff\.css|social-name|storeLegal|backToTop|shot-strip|stage-shots|<nav class="lang-switch"/);
     for (const [, url] of SOCIAL) assert.ok(adopt.includes(url), url);
   });
 
@@ -923,5 +945,208 @@ describe('design export', () => {
     }
     // Notes are not served.
     assert.ok(![...site.keys()].some((path) => path.endsWith('.md')));
+  });
+});
+
+/* ---------- Line endings ---------- */
+
+describe('repository', () => {
+  it('stores text with LF line endings on every checkout (.gitattributes), binaries untouched, the official SVGs byte for byte', () => {
+    const attributes = readFileSync(join(ROOT, '.gitattributes'), 'utf8');
+    const lines = attributes.split('\n').map((line) => line.trim());
+    assert.equal(lines[0], '* text=auto eol=lf');
+    for (const ext of ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'woff', 'woff2', 'ttf', 'otf', 'pdf', 'zip']) assert.ok(lines.includes(`*.${ext} binary`), ext);
+    for (const pattern of ['src/img/badges/app-store-*.svg -text', 'docs/img/badges/app-store-*.svg -text', 'src/img/social/*.svg -text']) assert.ok(lines.includes(pattern), pattern);
+    assert.doesNotMatch(attributes, /\r/);
+  });
+});
+
+/* ---------- Header language menu ---------- */
+
+const LANGUAGE_BUTTON = { en: 'Language: English', tr: 'Dil: Türkçe', de: 'Sprache: Deutsch' };
+const CHOOSE_LANGUAGE = { en: 'Choose language', tr: 'Dil seçin', de: 'Sprache wählen' };
+const NATIVE = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
+
+describe('header language menu', () => {
+  it('is one button with a popover on every page: code and name in the page language, three native names, one current', () => {
+    for (const [path, source] of pages) {
+      const header = source.slice(source.indexOf('<header'), source.indexOf('</header>'));
+      const lang = header.match(/<header class="site-header" id="top" lang="([a-z]+)">/)[1];
+      // No inline language links any more.
+      assert.doesNotMatch(header, /lang-switch/, path);
+      // The control is the last item of the logo row.
+      assert.match(header, /<div class="frame header-row">\n<a class="site-name"[^>]*>[\s\S]*?<\/a>\n<div class="lang-picker">[\s\S]*<\/div>\n<\/div>\n$/, path);
+      const buttons = source.match(/<button\b[^>]*>[\s\S]*?<\/button>/g);
+      assert.equal(buttons?.length, 1, path);
+      const [button] = buttons;
+      assert.ok(button.startsWith(`<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="${LANGUAGE_BUTTON[lang]}">`), path);
+      assert.equal(button.replace(/<[^>]+>/g, ''), lang.toUpperCase(), path);
+      // Globe (16 px) and chevron, both hidden from screen readers.
+      assert.match(button, /<svg class="lang-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"[^>]* aria-hidden="true" focusable="false">/, path);
+      assert.match(button, /<svg class="lang-chevron"[^>]* aria-hidden="true" focusable="false">/, path);
+      // The popover it points at exists, once.
+      assert.equal(source.match(/ id="lang-menu"/g)?.length, 1, path);
+      const menu = source.match(/<div class="lang-menu" id="lang-menu" popover>\n<nav aria-label="([^"]+)">\n<ul role="list">\n([\s\S]*?)\n<\/ul>\n<\/nav>\n<\/div>/);
+      assert.ok(menu, path);
+      assert.equal(menu[1], CHOOSE_LANGUAGE[lang], path);
+      const links = [...menu[2].matchAll(/<li><a href="([^"]*)" lang="([a-z]+)" hreflang="([a-z]+)"( aria-current="(page|true)")?>(<svg class="lang-check"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>)?([^<]+)<\/a><\/li>/g)];
+      assert.equal(links.length, 3, path);
+      assert.deepEqual(links.map(([, , l]) => l), LANGS, path);
+      assert.deepEqual(links.map(([, , l, h]) => h), LANGS, path);
+      assert.deepEqual(links.map(([, , , , , , , name]) => name), LANGS.map((l) => NATIVE[l]), path);
+      const current = links.filter(([, , , , mark]) => mark);
+      assert.equal(current.length, 1, path);
+      assert.equal(current[0][2], lang, path);
+      assert.ok(current[0][6], `${path}: check mark on the current language`);
+      assert.equal(links.filter(([, , , , , , check]) => check).length, 1, path);
+      // Targets: the same page in each language; pages without counterparts lead to the homes.
+      const fallback = ['impressum/index.html', '404.html'].includes(path);
+      assert.equal(current[0][5], fallback ? 'true' : 'page', path);
+      const route = fallback ? '' : path.replace(/^(tr|de)\//, '').replace(/index\.html$/, '');
+      const root = path === '404.html' ? '/' : '../'.repeat(path.split('/').length - 1) || './';
+      assert.deepEqual(links.map(([, href]) => href), LANGS.map((l) => `${root}${routeFor(l, route)}`), path);
+      // No script anywhere.
+      assert.doesNotMatch(source, /<script\b/i, path);
+      // Not in the footer.
+      assert.doesNotMatch(source.split('<footer')[1], /lang-picker|lang-menu|hreflang/, path);
+    }
+  });
+
+  it('is styled from the qts tokens: a quiet 44 px pill, a card popover hidden only via :popover-open', () => {
+    const css = text(site.get('qts.css'));
+    const rule = css.match(/\n\.lang-button \{[^}]*\}/)[0];
+    for (const declaration of ['min-width: var(--target);', 'min-height: var(--target);', 'border: 1px solid var(--line);', 'border-radius: var(--radius-pill);', 'background: transparent;', 'color: var(--text);']) {
+      assert.ok(rule.includes(declaration), declaration);
+    }
+    assert.match(css, /\n\.lang-button:hover,\n\.lang-button:focus-visible \{[^}]*background: var\(--app-tint\);/);
+    assert.match(css, /\n\.lang-picker \{[^}]*margin-inline-start: auto;/);
+    assert.match(css, /\n\.header-row \{[^}]*flex-wrap: nowrap;/);
+    // The only rule that hides the closed popover: dropped by browsers without the API.
+    assert.match(css, /\n\[popover\]:not\(:popover-open\) \{\s*display: none;\s*\}/);
+    const card = css.match(/@supports selector\(:popover-open\) \{\s*\.lang-menu \{[^}]*\}/)[0];
+    for (const declaration of ['position: absolute;', 'min-width: 10.5rem;', 'background: var(--surface);', 'border-radius: var(--radius-md);', 'box-shadow: var(--shadow-pop);', 'top: calc(var(--s4) + var(--target) + var(--s2));', 'right: max(var(--gutter), calc((100% - var(--frame)) / 2 + var(--gutter)));']) {
+      assert.ok(card.includes(declaration), declaration);
+    }
+    // The fade only without reduced motion.
+    assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.lang-menu:popover-open \{\s*animation: lang-menu-in/);
+  });
+});
+
+/* ---------- In Chrome: header row, menu, showcase shadows ---------- */
+
+describe('in Chrome (DevTools Protocol)', () => {
+  const chrome = chromePath();
+  let session = null;
+  let server = null;
+  const start = async () => {
+    server ??= await serveSite(site);
+    session ??= await openChrome(chrome);
+    return session.page;
+  };
+  const stop = async () => {
+    if (session) await session.close();
+    if (server) await server.close();
+  };
+
+  it('keeps the language button on the logo row, right on the gutter; it opens the menu inside the viewport, Esc closes it', { timeout: 300000 }, async (t) => {
+    if (chrome === null) {
+      t.skip('Chrome not found (set CHROME_PATH to measure)');
+      return;
+    }
+    const page = await start();
+    const problems = [];
+    for (const path of ['', 'tr/', 'de/', 'breastfeed-button/', 'de/breastfeed-button/terms/', 'impressum/', 'missing-page/']) {
+      for (const width of [320, 375, 768, 1280]) {
+        const where = `/${path} @${width}`;
+        await page.viewport(width, 800, { touch: width < 768 });
+        await page.open(`${server.origin}/${path}`);
+        const m = await page.evaluate(`(() => {
+          const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+          const row = document.querySelector('.header-row'), name = document.querySelector('.site-name'), button = document.querySelector('.lang-button');
+          const gutter = parseFloat(getComputedStyle(row).paddingRight);
+          return { row: box(row), name: box(name), button: box(button), gutter, nameClipped: name.scrollWidth > name.clientWidth + 0.5,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, client: document.documentElement.clientWidth };
+        })()`);
+        const centre = (b) => (b.top + b.bottom) / 2;
+        if (Math.abs(m.button.right - (m.row.right - m.gutter)) > 1) problems.push(`${where}: button right ${m.button.right}, gutter edge ${m.row.right - m.gutter}`);
+        if (Math.abs(centre(m.button) - centre(m.name)) > 2) problems.push(`${where}: centres ${centre(m.button)} / ${centre(m.name)}`);
+        if (m.button.bottom - m.button.top < 44 || m.button.right - m.button.left < 44) problems.push(`${where}: target too small`);
+        if (m.name.right > m.button.left) problems.push(`${where}: name runs under the button`);
+        if (m.nameClipped) problems.push(`${where}: name clipped`);
+        if (m.overflow > 0) problems.push(`${where}: ${m.overflow} px overflow`);
+        // A real click opens the menu; it fits in the viewport, under the button, right edges aligned.
+        await page.click((m.button.left + m.button.right) / 2, centre(m.button));
+        await page.sleep(200);
+        const menu = await page.evaluate(`(() => { const el = document.getElementById('lang-menu'); const b = el.getBoundingClientRect();
+          return { open: el.matches(':popover-open'), left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, expanded: document.querySelector('.lang-button').matches(':popover-open') ? 'self' : null }; })()`);
+        if (!menu.open) problems.push(`${where}: menu did not open`);
+        if (menu.left < 0 || menu.right > m.client || menu.bottom > 800) problems.push(`${where}: menu outside the viewport`);
+        if (Math.abs(menu.right - m.button.right) > 1) problems.push(`${where}: menu right ${menu.right}, button right ${m.button.right}`);
+        if (Math.abs(menu.top - m.button.bottom - 8) > 1) problems.push(`${where}: menu top ${menu.top}, button bottom ${m.button.bottom}`);
+        if (menu.width < 168) problems.push(`${where}: menu ${menu.width} px wide`);
+        await page.key('Escape');
+        await page.sleep(100);
+        if (await page.evaluate(`document.getElementById('lang-menu').matches(':popover-open')`)) problems.push(`${where}: Esc did not close the menu`);
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
+  it('gives the three showcase screens one shadow and one radius on phones (no hover), uncut by any ancestor', { timeout: 300000 }, async (t) => {
+    if (chrome === null) {
+      t.skip('Chrome not found (set CHROME_PATH to measure)');
+      await stop();
+      return;
+    }
+    const page = await start();
+    const problems = [];
+    try {
+      for (const path of ['breastfeed-button/', 'tr/breastfeed-button/', '']) {
+        for (const dark of [false, true]) {
+          for (const width of [320, 360, 375, 390, 414, 430, 768]) {
+            const where = `/${path} ${dark ? 'dark' : 'light'} @${width}`;
+            await page.viewport(width, 900, { touch: true, dark });
+            await page.open(`${server.origin}/${path}`);
+            const lists = await page.evaluate(`(async () => {
+              const result = [];
+              for (const list of document.querySelectorAll('.showcase')) {
+                const images = [...list.querySelectorAll('img')];
+                await Promise.all(images.map((img) => { img.loading = 'eager'; return img.decode().catch(() => null); }));
+                result.push(images.map((img) => {
+                  const style = getComputedStyle(img);
+                  const clippers = [];
+                  for (let node = img.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+                    const s = getComputedStyle(node);
+                    if (s.overflow !== 'visible' || s.clipPath !== 'none' || /paint|strict|content/.test(s.contain)) clippers.push(node.tagName + '.' + node.className);
+                    if (node.matches('.showcase > li, .showcase figure') && (s.transform !== 'none' || s.opacity !== '1' || s.filter !== 'none')) clippers.push('own layer: ' + node.tagName);
+                  }
+                  const b = img.getBoundingClientRect();
+                  return { shadow: style.boxShadow, radius: style.borderRadius, clippers, box: [b.left, b.top + scrollY, b.width, b.height] };
+                }));
+              }
+              return { hover: matchMedia('(hover: hover)').matches, result };
+            })()`);
+            if (lists.hover) problems.push(`${where}: touch emulation reports hover`);
+            for (const images of lists.result) {
+              if (new Set(images.map((i) => i.shadow)).size !== 1) problems.push(`${where}: shadows differ`);
+              if (new Set(images.map((i) => i.radius)).size !== 1) problems.push(`${where}: radii differ`);
+              for (const image of images) if (image.clippers.length) problems.push(`${where}: ${image.clippers.join(', ')}`);
+              if (dark) continue;
+              // Pixels: under the middle of each screen the shadow is there and fades out smoothly.
+              for (const [index, [x, y, w, h]] of images.map((i) => i.box).entries()) {
+                const png = decodePng(await page.screenshot({ x: Math.round(x), y: Math.round(y + h), width: Math.round(w), height: 12 }));
+                const level = (dy) => { const [r, g, bl] = png.pixel(Math.floor(png.width / 2), dy); return (r + g + bl) / 3; };
+                const levels = [1, 3, 5, 7, 9, 11].map(level);
+                const fades = levels.every((value, i) => i === 0 || value >= levels[i - 1] - 1);
+                if (!fades || levels[5] - levels[0] < 8) problems.push(`${where}: shadow under screen ${index + 1}: ${levels.map(Math.round).join(' ')}`);
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      await stop();
+    }
+    assert.deepEqual(problems, []);
   });
 });
