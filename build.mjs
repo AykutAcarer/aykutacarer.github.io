@@ -242,6 +242,9 @@ export function validateConfig(config) {
         problems.push(`${at}.themeColor needs "light" and "dark" colours like #FBF6F4 when the app has a theme.`);
       }
     }
+    if (app?.showGooglePlay !== undefined && typeof app.showGooglePlay !== 'boolean') {
+      problems.push(`${at}.showGooglePlay must be true or false (left out: true).`);
+    }
     for (const store of Object.keys(STORES)) {
       const entry = app?.stores?.[store];
       if (!STATUSES.includes(entry?.status)) {
@@ -739,6 +742,13 @@ function appStoreBadge(url, lang, root, ui, lazy) {
 const STORE_BADGE = { appStore: appStoreBadge, googlePlay: playBadge };
 
 /**
+ * The stores the site may show for an app. "showGooglePlay": false in the app's config entry hides
+ * Google Play everywhere (badge, link, "coming soon" line), also with --all-badges, while keeping its
+ * status and listing URL; left out, it is true. The only place the flag is read.
+ */
+const shownStores = (app) => Object.keys(STORES).filter((store) => store !== 'googlePlay' || app.showGooglePlay !== false);
+
+/**
  * Store area of an app page: the official badge of each store where the app is available, App
  * Store first (Apple asks for that when there are several), a text line for a store marked soon,
  * nothing for none.
@@ -746,7 +756,7 @@ const STORE_BADGE = { appStore: appStoreBadge, googlePlay: playBadge };
 function storeArea(app, lang, root, ui, allBadges, { lazy = false } = {}) {
   const badges = [];
   const lines = [];
-  for (const store of Object.keys(STORES)) {
+  for (const store of shownStores(app)) {
     const { status, url } = app.stores[store];
     if (status === 'available' || allBadges) {
       badges.push(STORE_BADGE[store](url, lang, root, ui, lazy));

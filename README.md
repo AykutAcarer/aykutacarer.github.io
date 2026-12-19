@@ -49,6 +49,8 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 - `soon`: no link; the app page shows "Coming soon to …".
 - `none`: nothing is shown.
 
+On & Off's Google Play badge is hidden until Android 1.1 ships (`"showGooglePlay": false` in its entry of `site.config.json`); to show it again, set it to `true` (or delete the key), run `npm run build` and commit `docs/`.
+
 **`identity.json`** holds the publisher details for the Impressum (same data as the On & Off site). The build refuses to run without it or with placeholder values. It is git-ignored and must never be committed; copy `identity.example.json` and fill in `name`, `street`, `postalCode`, `city`, `countryDe`, `countryEn`, `email` (required) and `phone`, `vatId` (optional). The Impressum shows the site contact address from `site.config.json`.
 
 Legal texts are in `src/pages/` verbatim, one file per page and language. Platform-specific parts of the Breastfeed Button privacy policy sit under "On iPhone" (`storage-ios`, `received-ios`, `permissions-ios`) and "On Android" (`storage-android`, `received-android`, `permissions-android`) subheadings; the support pages link to the two storage parts, so keep these ids. Ads, consent and the "Remove ads" purchase exist only on iPhone and have their own sections. A change of a legal text needs a new version number and date in its meta line.
