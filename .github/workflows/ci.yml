@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# identity.json is never here. The tests use made-up identities and skip nothing for it.
+# The docs check renders with a stand-in identity and leaves out only the identity values
+# (name and address in docs/impressum/index.html); it prints them.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: npm test (Chrome checks use the runner's /usr/bin/google-chrome)
+        run: npm test
+      - name: Committed docs/ and design/export/ equal a fresh build
+        run: node scripts/check-docs.mjs
