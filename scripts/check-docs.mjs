@@ -6,7 +6,7 @@
 // then compared byte for byte, except that in the HTML files each token may stand for any one-line
 // text, the same text wherever that field appears. Only the identity values themselves go unchecked
 // (they are in impressum/index.html only). The optional fields (empty in identity.example.json)
-// are tried both filled and empty. The copyright year is the current year, as in the build.
+// are tried both filled and empty.
 //
 //   node scripts/check-docs.mjs     exit 0 when docs/ is current, 1 with the differing files
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

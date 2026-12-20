@@ -93,6 +93,8 @@ const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 // brings its colours in site.config.json (themeColor).
 const SHELL_THEME_COLOR = ['#FBF8F3', '#101A29'];
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+/** The copyright year of the footers: set by hand, never taken from the clock, so builds are repeatable. */
+const YEAR = /^\d{4}$/;
 
 export function escapeHtml(value) {
   return String(value)
@@ -178,6 +180,9 @@ export function validateConfig(config) {
   const problems = [];
   for (const key of ['siteName', 'owner']) {
     if (typeof config[key] !== 'string' || config[key].trim() === '') problems.push(`"${key}" is missing.`);
+  }
+  if (typeof config.copyrightYear !== 'string' || !YEAR.test(config.copyrightYear)) {
+    problems.push('"copyrightYear" must be a year in quotes, like "2026".');
   }
   if (typeof config.contactEmail !== 'string' || !PLAUSIBLE_EMAIL.test(config.contactEmail)) {
     problems.push('"contactEmail" is not a plausible address.');
@@ -905,7 +910,7 @@ function renderPage(page, config, identity, options) {
     tagline: escapeHtml(config.tagline[page.lang]),
     owner: escapeHtml(config.owner),
     contact: escapeHtml(config.contactEmail),
-    year: String(options.year),
+    year: config.copyrightYear,
     skipLabel: ui.skip,
     footerLabel: ui.footer,
     impressumLabel: ui.impressum,
@@ -1031,14 +1036,14 @@ export function cnameFile(src = SRC) {
 }
 
 /** Every generated file, by its path from the output folder. Throws on a leftover placeholder. */
-export function renderSite(config, identity, { allBadges = false, year = new Date().getFullYear() } = {}) {
+export function renderSite(config, identity, { allBadges = false } = {}) {
   const problems = validateConfig(config);
   if (problems.length > 0) throw new Error(`site.config.json: ${problems.join(' ')}`);
   const files = new Map();
   for (const page of sitePages(config)) {
-    files.set(`${page.route}index.html`, renderPage(page, config, identity, { allBadges, year }));
+    files.set(`${page.route}index.html`, renderPage(page, config, identity, { allBadges }));
   }
-  files.set('404.html', renderPage(notFoundPage(config), config, {}, { allBadges, year }));
+  files.set('404.html', renderPage(notFoundPage(config), config, {}, { allBadges }));
 
   const leftovers = [...files].filter(([, html]) => /\{\{|\}\}/.test(html)).map(([path]) => path);
   if (leftovers.length > 0) throw new Error(`Unfilled placeholders in: ${leftovers.join(', ')}`);
