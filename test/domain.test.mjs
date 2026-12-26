@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { cnameFile, loadConfig, main, renderSite, writeSite } from '../build.mjs';
+import { undoRelease11 } from './release-1-1.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOMAIN = 'quiettapstudio.com';
@@ -129,7 +130,7 @@ describe('custom domain: the move itself', () => {
     assert.equal(OLD['app-ads.txt'], APP_ADS_SHA256);
   });
 
-  it('changes nothing but the domain: with the old domain put back, every file is the old one, plus CNAME', () => {
+  it('changes nothing but the domain: with the old domain (and the 1.1 texts) put back, every file is the old one, plus CNAME', () => {
     const shown = structuredClone(config);
     shown.apps[0].showGooglePlay = true;
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-move-'));
@@ -139,7 +140,8 @@ describe('custom domain: the move itself', () => {
       assert.deepEqual(paths.filter((path) => !(path in OLD)), ['CNAME']);
       assert.deepEqual(Object.keys(OLD).filter((path) => !paths.includes(path)), []);
       for (const path of Object.keys(OLD)) {
-        const bytes = readFileSync(join(dir, path));
+        // The 1.1 release's own text changes on the home pages are put back too.
+        const bytes = undoRelease11(path, readFileSync(join(dir, path)));
         const back = isText(path) ? Buffer.from(text(bytes).replaceAll(ORIGIN, OLD_ORIGIN)) : bytes;
         assert.equal(sha(back), OLD[path], path);
       }

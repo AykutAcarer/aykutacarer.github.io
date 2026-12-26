@@ -49,7 +49,7 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 - `soon`: no link; the app page shows "Coming soon to …".
 - `none`: nothing is shown.
 
-On & Off's Google Play badge is hidden until Android 1.1 ships (`"showGooglePlay": false` in its entry of `site.config.json`); to show it again, set it to `true` (or delete the key), run `npm run build` and commit `docs/`.
+`"showGooglePlay"` in an app's entry of `site.config.json` (On & Off: `true`, since Android 1.1): `false` hides its Google Play badge and link while keeping the listing in `stores`. After a change, run `npm run build` and commit `docs/`.
 
 `copyrightYear` in `site.config.json` (a year in quotes, now `"2026"`) is the year of the copyright line in every footer. The build never reads the clock, so the same source always builds the same `docs/` (tested with a faked clock). Change it once a year, if wanted, then run `npm run build` and commit `docs/`.
 

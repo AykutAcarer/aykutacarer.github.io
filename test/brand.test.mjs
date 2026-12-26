@@ -430,7 +430,7 @@ describe('home page', () => {
       ],
       onandoff: 'Shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.',
       more: 'Learn more',
-      description: 'Quiet Tap Studio makes small, calm apps for everyday life: On &amp; Off and Breastfeed Button.',
+      description: 'Quiet Tap Studio makes small, calm apps for everyday life – On &amp; Off: Shift Work Calendar and Breastfeed Button.',
     },
     tr: {
       intro: 'Quiet Tap Studio, gündelik hayat için odaklı uygulamalar yapar. Her biri tek bir işi iyi yapar ve önüne çıkmaz.',
@@ -442,7 +442,7 @@ describe('home page', () => {
       ],
       onandoff: 'Vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.',
       more: 'Daha fazla bilgi',
-      description: 'Quiet Tap Studio gündelik hayat için küçük, sakin uygulamalar yapar: On &amp; Off ve Emzirme Butonu.',
+      description: 'Quiet Tap Studio gündelik hayat için küçük, sakin uygulamalar yapar – On &amp; Off: Vardiya Takvimi ve Emzirme Butonu.',
     },
     de: {
       intro: 'Quiet Tap Studio macht fokussierte Apps für den Alltag. Jede erledigt eine Aufgabe gut und steht dir nicht im Weg.',
@@ -454,7 +454,7 @@ describe('home page', () => {
       ],
       onandoff: 'Schichtkalender. Gib deinen Schichtrhythmus einmal ein und sieh jede Schicht, ihre Stunden und deine freien Tage auf Jahre im Voraus. (App auf Englisch und Türkisch.)',
       more: 'Mehr erfahren',
-      description: 'Quiet Tap Studio macht kleine, ruhige Apps für den Alltag: On &amp; Off und Stillknopf.',
+      description: 'Quiet Tap Studio macht kleine, ruhige Apps für den Alltag – On &amp; Off: Shift Work Calendar und Stillknopf.',
     },
   };
 

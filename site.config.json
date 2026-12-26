@@ -89,7 +89,7 @@
           }
         ]
       },
-      "showGooglePlay": false,
+      "showGooglePlay": true,
       "stores": {
         "appStore": {
           "status": "available",

@@ -320,7 +320,7 @@ const UI = {
     runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
     learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
-    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den indirin" },
+    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den alın" },
     appLinks: (name) => `${name}: daha fazla bilgi`,
     appMore: (name) => `${name} hakkında`,
     breadcrumb: 'Konum',
@@ -358,9 +358,9 @@ const SHELL_PAGES = [
     route: '',
     template: (lang) => `home.${lang}.html`,
     meta: (config) => ({
-      en: { title: config.siteName, description: 'Quiet Tap Studio makes small, calm apps for everyday life: On & Off and Breastfeed Button.' },
-      tr: { title: config.siteName, description: 'Quiet Tap Studio gündelik hayat için küçük, sakin uygulamalar yapar: On & Off ve Emzirme Butonu.' },
-      de: { title: config.siteName, description: 'Quiet Tap Studio macht kleine, ruhige Apps für den Alltag: On & Off und Stillknopf.' },
+      en: { title: config.siteName, description: 'Quiet Tap Studio makes small, calm apps for everyday life – On & Off: Shift Work Calendar and Breastfeed Button.' },
+      tr: { title: config.siteName, description: 'Quiet Tap Studio gündelik hayat için küçük, sakin uygulamalar yapar – On & Off: Vardiya Takvimi ve Emzirme Butonu.' },
+      de: { title: config.siteName, description: 'Quiet Tap Studio macht kleine, ruhige Apps für den Alltag – On & Off: Shift Work Calendar und Stillknopf.' },
     }),
   },
   {

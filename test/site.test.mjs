@@ -24,6 +24,7 @@ import {
   writeSite,
 } from '../build.mjs';
 import { chromePath, measureBadgeRow } from './badge-measure.mjs';
+import { undoRelease11 } from './release-1-1.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
@@ -381,32 +382,39 @@ describe('config', () => {
     assert.ok(all.indexOf('class="app-store-badge"') < all.indexOf('class="play-badge"'));
   });
 
-  it('links the On & Off card to its own site in the page language, with the App Store badge only while "showGooglePlay" is false', () => {
+  it('links the On & Off card to its own site in the page language, with the App Store badge and then the Google Play badge', () => {
     const sites = {
       en: 'https://quiettapstudio.com/onandoff-site/',
       tr: 'https://quiettapstudio.com/onandoff-site/tr/',
       de: 'https://quiettapstudio.com/onandoff-site/',
     };
-    assert.equal(config.apps[0].showGooglePlay, false);
-    // The listing stays in the config, ready for the flag to be turned back on.
+    // Google's badge generator, per language.
+    const alts = { en: 'Get it on Google Play', tr: 'Google Play&#39;den alın', de: 'Jetzt bei Google Play' };
+    assert.equal(config.apps[0].showGooglePlay, true);
     assert.deepEqual(config.apps[0].stores.googlePlay, { status: 'available', url: OO_PLAY_URL });
-    const shown = structuredClone(config);
-    shown.apps[0].showGooglePlay = true;
-    const withPlay = renderSite(shown, VALID, { year: 2026 });
     for (const lang of LANGS) {
       const card = homeCard(lang, 'onandoff');
       assert.ok(card.includes(`<p class="stage-more"><a class="button" href="${sites[lang]}">${LEARN_MORE[lang]}<span class="sr-only">: On &amp; Off</span></a></p>`), lang);
-      assert.ok(card.includes('href="https://apps.apple.com/app/id6829474719"'), lang);
-      assert.equal(card.match(/class="app-store-badge"/g)?.length, 1, lang);
-      assert.doesNotMatch(card, /play-badge|google-play-|play\.google\.com|Google Play|class="availability"/, lang);
-      // The same single-badge row as Breastfeed Button's: no empty slot left behind.
-      assert.match(card, /<div class="store-area"><div class="store-badges"><a class="app-store-badge" [^>]*><img [^>]*><\/a><\/div><\/div>/, lang);
-      const full = text(withPlay.get(`${routeFor(lang, '')}index.html`)).match(/<article class="stage" data-app="onandoff"[\s\S]*?<\/article>/)[0];
-      assert.ok(full.includes(`href="https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&amp;hl=${lang}"`), lang);
-      assert.ok(full.indexOf('class="app-store-badge"') < full.indexOf('class="play-badge"'), lang);
+      const row = card.match(/<div class="store-area"><div class="store-badges"><a class="app-store-badge" [^>]*href="([^"]+)"><img [^>]*><\/a><a class="play-badge" [^>]*href="([^"]+)"><img src="([^"]+)" [^>]*alt="([^"]*)"><\/a><\/div><\/div>/);
+      assert.ok(row, lang);
+      assert.equal(row[1], 'https://apps.apple.com/app/id6829474719', lang);
+      assert.equal(row[2], `${OO_PLAY_URL}&amp;hl=${lang}`, lang);
+      assert.ok(row[3].endsWith(`img/badges/google-play-${lang}.png`), lang);
+      assert.equal(row[4], alts[lang], lang);
     }
     // On & Off keeps its own site: no pages of it here, only its icon and the screens of the home page.
     assert.ok(![...site.keys()].some((path) => /(^|\/)onandoff/.test(path) && !/^img\/(apps|onandoff)\//.test(path)));
+  });
+
+  it('names On & Off as on the stores in each home page description (German: the English name), and its old names nowhere', () => {
+    const names = { en: 'On &amp; Off: Shift Work Calendar', tr: 'On &amp; Off: Vardiya Takvimi', de: 'On &amp; Off: Shift Work Calendar' };
+    for (const lang of LANGS) {
+      const source = html(`${routeFor(lang, '')}index.html`);
+      for (const key of ['name="description"', 'property="og:description"']) {
+        assert.ok(source.match(new RegExp(`<meta ${key} content="([^"]*)">`))[1].includes(names[lang]), `${lang}: ${key}`);
+      }
+    }
+    for (const [path, source] of pages) assert.doesNotMatch(text(source), /Rotation Calendar|Nöbet Günüm/i, path);
   });
 
   it('ships the On & Off icon at 256 px', () => {
@@ -515,9 +523,10 @@ describe('Google Play badge', () => {
 
   it('stays hidden for Breastfeed Button while its status is "none" (the live config)', () => {
     assert.equal(config.apps[1].stores.googlePlay.status, 'none');
-    // On & Off's badge is hidden by "showGooglePlay": false, so no page has one (checked below).
+    // Only the On & Off stage of the three home pages has one.
     for (const [path, bytes] of pages) {
-      assert.doesNotMatch(text(bytes), /play-badge|google-play-/, path);
+      const count = LANGS.some((lang) => path === `${routeFor(lang, '')}index.html`) ? 1 : 0;
+      assert.equal((text(bytes).match(/class="play-badge"/g) ?? []).length, count, path);
       assert.doesNotMatch(text(bytes), /store-legal/, path);
     }
     for (const lang of LANGS) {
@@ -541,7 +550,7 @@ describe('Google Play badge', () => {
       assert.equal(href, `https://play.google.com/store/apps/details?id=${PLAY_ID}&amp;hl=${lang}`);
       assert.ok(src.endsWith(`img/badges/google-play-${lang}.png`), src);
       assert.deepEqual([Number(w), Number(h)], [width, height]);
-      assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den indirin', de: 'Jetzt bei Google Play' }[lang]);
+      assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den alın', de: 'Jetzt bei Google Play' }[lang]);
       assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
       // The trademark lines are on the Impressum, not under the badge.
       assert.doesNotMatch(source, /store-legal/);
@@ -771,14 +780,22 @@ describe('On & Off "showGooglePlay" flag', () => {
   // github-io-output.sha256.json, the same build on the old domain).
   const MAIN = JSON.parse(readFileSync(join(ROOT, 'test', 'main-output.sha256.json'), 'utf8'));
   const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-  /** Builds into a temporary folder and returns the sha256 of every file written there. */
+  const hiddenConfig = structuredClone(config);
+  hiddenConfig.apps[0].showGooglePlay = false;
+  const hidden = [...renderSite(hiddenConfig, VALID, { year: 2026 })].filter(([path]) => path.endsWith('.html'));
+  /**
+   * Builds into a temporary folder and returns the sha256 of every file written there, with the texts
+   * of the 1.1 release put back to what they were (release-1-1.mjs).
+   */
   function builtHashes(siteConfig) {
+    const play = siteConfig.apps[0].showGooglePlay !== false;
+    const undone = (path, file) => sha(undoRelease11(path, readFileSync(file), { play }));
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-flag-'));
     try {
       writeSite(renderSite(siteConfig, VALID, { year: 2026 }), dir);
       return Object.fromEntries(
         filesUnder(dir)
-          .map((path) => [path.slice(dir.length + 1).split(/[\\/]/).join('/'), sha(readFileSync(path))])
+          .map((path) => [path.slice(dir.length + 1).split(/[\\/]/).join('/'), undone(path.slice(dir.length + 1).split(/[\\/]/).join('/'), path)])
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
       );
     } finally {
@@ -787,19 +804,20 @@ describe('On & Off "showGooglePlay" flag', () => {
   }
 
   it('with the flag false, no page links to the On & Off Play listing and no On & Off stage shows Google Play', () => {
-    for (const [path, source] of pages) {
+    for (const [path, source] of hidden) {
       assert.ok(!text(source).includes('id=com.aykutacarer.onandoff'), path);
       assert.doesNotMatch(text(source), /<a\b[^>]*href="[^"]*play\.google\.com[^"]*onandoff/, path);
     }
     for (const lang of LANGS) {
-      const card = homeCard(lang, 'onandoff');
-      assert.doesNotMatch(card, /play-badge|google-play-|Google Play/, lang);
+      const home = text(hidden.find(([path]) => path === `${routeFor(lang, '')}index.html`)[1]);
+      const card = home.match(/<article class="stage" data-app="onandoff"[\s\S]*?<\/article>/)[0];
+      assert.doesNotMatch(card, /play-badge|google-play-|Google Play|class="availability"/, lang);
       assert.equal(card.match(/<a class="app-store-badge" [^>]*href="https:\/\/apps\.apple\.com\/app\/id6829474719"/g)?.length, 1, lang);
     }
   });
 
   it('with the flag false, changes nothing but the On & Off stage of the three home pages', () => {
-    const hashes = builtHashes(config);
+    const hashes = builtHashes(hiddenConfig);
     assert.deepEqual(Object.keys(hashes), Object.keys(MAIN));
     const changed = Object.keys(MAIN).filter((path) => hashes[path] !== MAIN[path]);
     assert.deepEqual(changed, [...HOMES].sort());
@@ -809,10 +827,8 @@ describe('On & Off "showGooglePlay" flag', () => {
     }
   });
 
-  it('with the flag true (or left out), builds exactly what main built, byte for byte', () => {
-    const shown = structuredClone(config);
-    shown.apps[0].showGooglePlay = true;
-    assert.deepEqual(builtHashes(shown), MAIN);
+  it('with the flag true (as committed) or left out, builds what main built before it, byte for byte but for the 1.1 texts', () => {
+    assert.deepEqual(builtHashes(config), MAIN);
     const missing = structuredClone(config);
     delete missing.apps[0].showGooglePlay;
     assert.deepEqual(builtHashes(missing), MAIN);
