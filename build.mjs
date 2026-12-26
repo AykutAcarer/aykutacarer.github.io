@@ -320,7 +320,7 @@ const UI = {
     runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
     learnMore: 'Daha fazla bilgi',
     comingSoon: { appStore: "Yakında App Store'da", googlePlay: "Yakında Google Play'de" },
-    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: "Google Play'den alın" },
+    badgeAlt: { appStore: "App Store'dan indirin", googlePlay: 'İndirin Google Play' },
     appLinks: (name) => `${name}: daha fazla bilgi`,
     appMore: (name) => `${name} hakkında`,
     breadcrumb: 'Konum',
@@ -567,6 +567,7 @@ function socialItems(config, lang) {
 }
 
 /*
+ * The alt texts (badgeAlt) are the words printed on the badges (WCAG 1.1.1, 2.5.3), not Google's generator text.
  * Official "Get it on Google Play" badges, the unmodified PNGs of Google's badge generator. The files
  * carry transparent margins of their own, which the build measures from the pixels.
  */

@@ -388,8 +388,8 @@ describe('config', () => {
       tr: 'https://quiettapstudio.com/onandoff-site/tr/',
       de: 'https://quiettapstudio.com/onandoff-site/',
     };
-    // Google's badge generator, per language.
-    const alts = { en: 'Get it on Google Play', tr: 'Google Play&#39;den alın', de: 'Jetzt bei Google Play' };
+    // The words printed on each badge.
+    const alts = { en: 'Get it on Google Play', tr: 'İndirin Google Play', de: 'Jetzt bei Google Play' };
     assert.equal(config.apps[0].showGooglePlay, true);
     assert.deepEqual(config.apps[0].stores.googlePlay, { status: 'available', url: OO_PLAY_URL });
     for (const lang of LANGS) {
@@ -550,11 +550,25 @@ describe('Google Play badge', () => {
       assert.equal(href, `https://play.google.com/store/apps/details?id=${PLAY_ID}&amp;hl=${lang}`);
       assert.ok(src.endsWith(`img/badges/google-play-${lang}.png`), src);
       assert.deepEqual([Number(w), Number(h)], [width, height]);
-      assert.equal(alt, { en: 'Get it on Google Play', tr: 'Google Play&#39;den alın', de: 'Jetzt bei Google Play' }[lang]);
+      assert.equal(alt, { en: 'Get it on Google Play', tr: 'İndirin Google Play', de: 'Jetzt bei Google Play' }[lang]);
       assert.doesNotMatch(source, /<p class="availability">Coming soon to Google Play|Yakında Google Play|Bald bei Google Play/);
       // The trademark lines are on the Impressum, not under the badge.
       assert.doesNotMatch(source, /store-legal/);
       assert.ok(!Object.values({ ...APPLE_LEGAL, ...LEGAL }).some((notice) => source.includes(notice)), lang);
+    }
+  });
+
+  it('reads the Turkish badge as printed on it ("İNDİRİN Google Play") on every page that shows it', () => {
+    for (const [files, expected] of [[site, ['tr/index.html']], [live, ['tr/breastfeed-button/index.html', 'tr/index.html']]]) {
+      const shown = [];
+      for (const [path, bytes] of files) {
+        if (!path.endsWith('.html')) continue;
+        for (const [img] of text(bytes).matchAll(/<img [^>]*google-play-tr\.png[^>]*>/g)) {
+          shown.push(path);
+          assert.equal(img.match(/ alt="([^"]*)"/)[1], 'İndirin Google Play', path);
+        }
+      }
+      assert.deepEqual([...new Set(shown)].sort(), expected);
     }
   });
 
