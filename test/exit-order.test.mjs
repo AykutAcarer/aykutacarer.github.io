@@ -27,9 +27,9 @@ describe('Exit Order', () => {
         const nav = html(lang, kind).match(/<nav class="app-subnav"[\s\S]*?<\/nav>/)[0];
         assert.equal(nav.match(/<a class="pill"/g).length, 4, `${lang} ${kind}`);
       }
-      for (const [kind, count] of [['privacy/', 10], ['terms/', 7]]) {
+      for (const [kind, count, version] of [['privacy/', 10, '1.1'], ['terms/', 7, '1.0']]) {
         const source = html(lang, kind);
-        assert.match(source, /<p class="meta">(Version|Sürüm) 1\.0 · [^<[]*2026<\/p>/);
+        assert.equal(source.match(/<p class="meta">(?:Version|Sürüm) (\S+) · [^<[]*2026<\/p>/)?.[1], version, `${lang} ${kind}`);
         assert.equal(source.match(/<li><a href="#/g).length, count, `${lang} ${kind}`);
       }
     }
