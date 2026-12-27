@@ -81,7 +81,8 @@ describe('custom domain: CNAME', () => {
 });
 
 describe('custom domain: absolute URLs', () => {
-  const STORE = /^https:\/\/(apps\.apple\.com|play\.google\.com)\//;
+  // The stores, and Apple's page for refunds (linked from the Exit Order support page).
+  const STORE = /^https:\/\/((apps\.apple\.com|play\.google\.com)\/|reportaproblem\.apple\.com$)/;
   const SOCIAL = new Set(config.social.map(({ url }) => url.replaceAll('&', '&amp;')));
   // XML namespace names of sitemap.xml: identifiers, not links.
   const NAMESPACES = new Set(['http://www.sitemaps.org/schemas/sitemap/0.9', 'http://www.w3.org/1999/xhtml']);
@@ -133,6 +134,7 @@ describe('custom domain: the move itself', () => {
   it('changes nothing but the domain: with the old domain (and the 1.1 texts) put back, every file is the old one, plus CNAME', () => {
     const shown = structuredClone(config);
     shown.apps[0].showGooglePlay = true;
+    shown.apps = shown.apps.filter((app) => app.listed !== false); // Exit Order came later: exit-order.test.mjs
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-move-'));
     try {
       writeSite(renderSite(shown, VALID, { year: 2026 }), dir);

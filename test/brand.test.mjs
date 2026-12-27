@@ -32,6 +32,8 @@ const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf
 const html = (path) => text(site.get(path));
 const pages = [...site].filter(([path]) => path.endsWith('.html')).map(([path, bytes]) => [path, text(bytes)]);
 const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
+/** The pages of an app on this site. */
+const isAppPage = (path) => /(^|\/)(breastfeed-button|exit-order)\//.test(path);
 const homePath = (lang) => `${routeFor(lang, '')}index.html`;
 const SITE_URL = 'https://quiettapstudio.com';
 
@@ -79,7 +81,7 @@ describe('brand config', () => {
     assert.equal(config.siteUrl, SITE_URL);
     assert.deepEqual(config.tagline, { en: 'Small, calm apps.', tr: 'Küçük, sakin uygulamalar.', de: 'Kleine, ruhige Apps.' });
     assert.deepEqual(config.social.map(({ name, url }) => [name, url]), SOCIAL);
-    assert.deepEqual(config.apps.map((app) => app.slug), ['onandoff', 'breastfeed-button']);
+    assert.deepEqual(config.apps.map((app) => app.slug), ['onandoff', 'breastfeed-button', 'exit-order']);
   });
 
   it('rejects a siteUrl with a path or trailing slash, a social link without https and a missing href language', () => {
@@ -273,7 +275,7 @@ describe('header and footer', () => {
       }
     }
     for (const [path, source] of pages) {
-      if (!path.includes('breastfeed-button/')) assert.doesNotMatch(source, /app-subnav/, path);
+      if (!isAppPage(path)) assert.doesNotMatch(source, /app-subnav/, path);
     }
     const css = text(site.get('qts.css'));
     assert.doesNotMatch(css, /app-subnav-name/);
@@ -382,10 +384,10 @@ describe('header and footer', () => {
   it('loads the design system on every page; the studio\'s pages add styles.css, app pages carry data-app', () => {
     for (const [path, source] of pages) {
       const sheets = [...source.matchAll(/<link rel="stylesheet" href="([^"]*)">/g)].map(([, href]) => href.replace(/^(\.\.\/)+|^\.\/|^\//, ''));
-      const app = path.includes('breastfeed-button/');
+      const app = isAppPage(path);
       assert.deepEqual(sheets, app ? ['qts.css'] : ['qts.css', 'styles.css'], path);
       for (const sheet of sheets) assert.ok(site.has(sheet), sheet);
-      assert.equal(/<body [^>]*data-app="breastfeed-button"/.test(source), app, path);
+      assert.equal(source.match(/<body [^>]*data-app="([^"]*)"/)?.[1], app ? path.match(/breastfeed-button|exit-order/)[0] : undefined, path);
     }
     assert.ok(![...site.keys()].some((path) => path.startsWith('themes/')));
     assert.match(text(site.get('qts.css')), /^\/\*! qts-design 1\.6\.1 /);
@@ -410,7 +412,7 @@ describe('header and footer', () => {
     }
     for (const [path, source] of pages) {
       const preloads = [...source.matchAll(/<link rel="preload" href="([^"]*)" as="font" type="font\/ttf" crossorigin>/g)].map(([, href]) => href.replace(/^.*?fonts\//, 'fonts/'));
-      const expected = path.includes('breastfeed-button/') ? [] : ['fonts/figtree/Figtree_400Regular.ttf', 'fonts/figtree/Figtree_700Bold.ttf'];
+      const expected = isAppPage(path) ? [] : ['fonts/figtree/Figtree_400Regular.ttf', 'fonts/figtree/Figtree_700Bold.ttf'];
       assert.deepEqual(preloads, expected, path);
     }
   });
@@ -572,7 +574,7 @@ describe('share meta, robots and sitemap', () => {
       assert.ok(source.includes('<meta name="twitter:card" content="summary_large_image">'), path);
       const image = source.match(/<meta property="og:image" content="([^"]*)">/)?.[1];
       // App pages never show the studio's picture as if it were the app's.
-      assert.equal(image, path.includes('breastfeed-button/') ? undefined : `${SITE_URL}/img/brand/og-image.png`, path);
+      assert.equal(image, isAppPage(path) ? undefined : `${SITE_URL}/img/brand/og-image.png`, path);
     }
     assert.doesNotMatch(html('404.html'), /rel="canonical"|og:url/);
   });

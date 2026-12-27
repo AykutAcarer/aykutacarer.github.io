@@ -227,8 +227,11 @@ export function validateConfig(config) {
         }
       }
     }
-    if (!ASSET.test(app?.icon ?? '')) problems.push(`${at}.icon must be a path like img/apps/<slug>.svg.`);
-    problems.push(...validateScreens(app?.screens, at));
+    if (app?.listed !== undefined && typeof app.listed !== 'boolean') problems.push(`${at}.listed must be true or false (left out: true).`);
+    // An unlisted app may still be without its icon and screens (null).
+    const unlisted = app?.listed === false;
+    if (!(unlisted && app.icon === null) && !ASSET.test(app?.icon ?? '')) problems.push(`${at}.icon must be a path like img/apps/<slug>.svg.`);
+    if (!(unlisted && app.screens === null)) problems.push(...validateScreens(app?.screens, at));
     if (app?.href === null) {
       // Pages on this site: their meta descriptions come from the config.
       for (const field of ['description', 'privacyDescription']) {
@@ -536,9 +539,12 @@ function appStage(app, root, lang, ui, allBadges) {
   );
 }
 
+/** The apps on the home pages and in the footers; one with "listed": false has only its own pages. */
+const listedApps = (config) => config.apps.filter((app) => app.listed !== false);
+
 /** The footer's list of apps: each to its page here or its own site, in the footer's language. */
 function footerApps(config, root, lang) {
-  return config.apps
+  return listedApps(config)
     .map((app) => `<li><a href="${escapeHtml(appHref(app, root, lang))}">${escapeHtml(app.name[lang])}</a></li>`)
     .join('\n');
 }
@@ -795,9 +801,9 @@ const PRELOAD_FONTS = ['fonts/figtree/Figtree_400Regular.ttf', 'fonts/figtree/Fi
 /** The absolute address of a route, from siteUrl: the one place a custom domain would change. */
 export const absoluteUrl = (config, route) => `${config.siteUrl}/${route}`;
 
-/** Favicons: the studio's on its own pages, the app's icon on an app's pages. */
+/** Favicons: the studio's on its own pages, the app's icon on an app's pages, once it has one. */
 function icons(page, root) {
-  if (page.app) return `<link rel="icon" href="${root}${page.app.icon}">\n`;
+  if (page.app?.icon) return `<link rel="icon" href="${root}${page.app.icon}">\n`;
   return (
     `<link rel="icon" href="${root}img/brand/favicon-32.png" sizes="32x32" type="image/png">\n` +
     `<link rel="icon" href="${root}img/brand/qts-favicon.svg" type="image/svg+xml">\n` +
@@ -887,7 +893,7 @@ function renderPage(page, config, identity, options) {
     ? storeArea(page.app, page.lang, root, ui, options.allBadges)
     : '';
   const appList = content.includes('{{appList}}')
-    ? config.apps.map((app) => appStage(app, root, page.lang, ui, options.allBadges)).join('\n')
+    ? listedApps(config).map((app) => appStage(app, root, page.lang, ui, options.allBadges)).join('\n')
     : '';
   const shell = !page.app;
   return fill(layout, identity, {
@@ -930,7 +936,7 @@ function renderPage(page, config, identity, options) {
     breadcrumbLabel: ui.breadcrumb,
     languageMenu: languageMenu(root, page.switchRoute, page.switchRoute === null ? page.uiLang : page.lang, ui),
     appList,
-    heroScreens: content.includes('{{heroScreens}}') ? heroScreens(config.apps, root, page.lang) : '',
+    heroScreens: content.includes('{{heroScreens}}') ? heroScreens(listedApps(config), root, page.lang) : '',
     heroRings: content.includes('{{heroRings}}') ? readSrc('partials/rings.html').trim() : '',
     heroScreen: page.app && content.includes('{{heroScreen}}')
       ? screenImage(page.app, page.app.screens.hero, root, page.lang, { alt: '' })

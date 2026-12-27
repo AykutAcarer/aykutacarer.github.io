@@ -51,6 +51,8 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 
 `"showGooglePlay"` in an app's entry of `site.config.json` (On & Off: `true`, since Android 1.1): `false` hides its Google Play badge and link while keeping the listing in `stores`. After a change, run `npm run build` and commit `docs/`.
 
+`"listed": false` (Exit Order, until it is in the App Store) gives an app its own pages but keeps it off the home pages and footers; its `icon` and `screens` may then be `null`. To list it, set icon and screens and remove the line.
+
 `copyrightYear` in `site.config.json` (a year in quotes, now `"2026"`) is the year of the copyright line in every footer. The build never reads the clock, so the same source always builds the same `docs/` (tested with a faked clock). Change it once a year, if wanted, then run `npm run build` and commit `docs/`.
 
 **`identity.json`** holds the publisher details for the Impressum (same data as the On & Off site). The build refuses to run without it or with placeholder values. It is git-ignored and must never be committed; copy `identity.example.json` and fill in `name`, `street`, `postalCode`, `city`, `countryDe`, `countryEn`, `email` (required) and `phone`, `vatId` (optional). The Impressum shows the site contact address from `site.config.json`.

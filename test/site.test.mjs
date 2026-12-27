@@ -67,6 +67,7 @@ const ROUTES = [
   'breastfeed-button/terms/',
   'breastfeed-button/support/',
 ];
+const EXIT_ORDER_ROUTES = ['', 'privacy/', 'terms/', 'support/'].map((route) => `exit-order/${route}`);
 const routeFor = (lang, route) => (lang === 'en' ? route : `${lang}/${route}`);
 
 const filesUnder = (dir) =>
@@ -117,7 +118,7 @@ function internalTargets(path, source) {
 describe('pages', () => {
   it('builds every page in English, Turkish and German, plus the Impressum and 404', () => {
     const expected = [
-      ...LANGS.flatMap((lang) => ROUTES.map((route) => `${routeFor(lang, route)}index.html`)),
+      ...LANGS.flatMap((lang) => [...ROUTES, ...EXIT_ORDER_ROUTES].map((route) => `${routeFor(lang, route)}index.html`)),
       'impressum/index.html',
       '404.html',
     ].sort();
@@ -806,7 +807,9 @@ describe('On & Off "showGooglePlay" flag', () => {
     const undone = (path, file) => sha(undoRelease11(path, readFileSync(file), { play }));
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-flag-'));
     try {
-      writeSite(renderSite(siteConfig, VALID, { year: 2026 }), dir);
+      // Exit Order came after the frozen build: exit-order.test.mjs shows that it changes no other page.
+      const listed = { ...siteConfig, apps: siteConfig.apps.filter((app) => app.listed !== false) };
+      writeSite(renderSite(listed, VALID, { year: 2026 }), dir);
       return Object.fromEntries(
         filesUnder(dir)
           .map((path) => [path.slice(dir.length + 1).split(/[\\/]/).join('/'), undone(path.slice(dir.length + 1).split(/[\\/]/).join('/'), path)])

@@ -21,6 +21,7 @@ const WIDTHS = [375, 768, 1280, 2560];
 const PATHS = [
   '', 'tr/', 'de/', 'privacy/', 'impressum/',
   'breastfeed-button/', 'breastfeed-button/privacy/', 'breastfeed-button/terms/', 'breastfeed-button/support/',
+  'exit-order/', 'exit-order/privacy/', 'exit-order/terms/', 'exit-order/support/',
   'no-such-page/',
 ];
 
