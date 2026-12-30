@@ -611,7 +611,7 @@ describe('share meta, robots and sitemap', () => {
 });
 
 describe('URLs that must never break', () => {
-  // Every output path and every id on every page of the site before the brand change (step 0).
+  // Every output path and id of the site before the brand change (step 0), plus the Exit Order pages (linked from its app and store listing).
   const baseline = JSON.parse(readFileSync(join(ROOT, 'test', 'baseline.json'), 'utf8'));
 
   it('still builds every path of the baseline', () => {

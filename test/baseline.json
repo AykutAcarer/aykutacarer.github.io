@@ -11,8 +11,16 @@
     "de/breastfeed-button/privacy/index.html",
     "de/breastfeed-button/support/index.html",
     "de/breastfeed-button/terms/index.html",
+    "de/exit-order/index.html",
+    "de/exit-order/privacy/index.html",
+    "de/exit-order/support/index.html",
+    "de/exit-order/terms/index.html",
     "de/index.html",
     "de/privacy/index.html",
+    "exit-order/index.html",
+    "exit-order/privacy/index.html",
+    "exit-order/support/index.html",
+    "exit-order/terms/index.html",
     "fonts/figtree/Figtree_400Regular.ttf",
     "fonts/figtree/Figtree_600SemiBold.ttf",
     "fonts/figtree/Figtree_700Bold.ttf",
@@ -52,6 +60,10 @@
     "tr/breastfeed-button/privacy/index.html",
     "tr/breastfeed-button/support/index.html",
     "tr/breastfeed-button/terms/index.html",
+    "tr/exit-order/index.html",
+    "tr/exit-order/privacy/index.html",
+    "tr/exit-order/support/index.html",
+    "tr/exit-order/terms/index.html",
     "tr/index.html",
     "tr/privacy/index.html"
   ],
@@ -157,6 +169,48 @@
       "law",
       "contact"
     ],
+    "de/exit-order/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "features-heading",
+      "unlimited-heading"
+    ],
+    "de/exit-order/privacy/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "short",
+      "responsible",
+      "stored-data",
+      "storage",
+      "received",
+      "purchase",
+      "support-email",
+      "website",
+      "deletion",
+      "rights",
+      "changes"
+    ],
+    "de/exit-order/support/index.html": [
+      "top",
+      "lang-menu",
+      "main"
+    ],
+    "de/exit-order/terms/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "app",
+      "unlimited",
+      "progress",
+      "availability",
+      "liability",
+      "law",
+      "contact"
+    ],
     "de/index.html": [
       "main",
       "apps-heading"
@@ -170,6 +224,48 @@
       "email",
       "rights",
       "apps"
+    ],
+    "exit-order/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "features-heading",
+      "unlimited-heading"
+    ],
+    "exit-order/privacy/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "short",
+      "responsible",
+      "stored-data",
+      "storage",
+      "received",
+      "purchase",
+      "support-email",
+      "website",
+      "deletion",
+      "rights",
+      "changes"
+    ],
+    "exit-order/support/index.html": [
+      "top",
+      "lang-menu",
+      "main"
+    ],
+    "exit-order/terms/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "app",
+      "unlimited",
+      "progress",
+      "availability",
+      "liability",
+      "law",
+      "contact"
     ],
     "impressum/index.html": [
       "main",
@@ -233,6 +329,48 @@
       "data",
       "ads",
       "purchase",
+      "availability",
+      "liability",
+      "law",
+      "contact"
+    ],
+    "tr/exit-order/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "features-heading",
+      "unlimited-heading"
+    ],
+    "tr/exit-order/privacy/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "short",
+      "responsible",
+      "stored-data",
+      "storage",
+      "received",
+      "purchase",
+      "support-email",
+      "website",
+      "deletion",
+      "rights",
+      "changes"
+    ],
+    "tr/exit-order/support/index.html": [
+      "top",
+      "lang-menu",
+      "main"
+    ],
+    "tr/exit-order/terms/index.html": [
+      "top",
+      "lang-menu",
+      "main",
+      "toc-heading",
+      "app",
+      "unlimited",
+      "progress",
       "availability",
       "liability",
       "law",
