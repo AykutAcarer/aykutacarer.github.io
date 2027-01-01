@@ -4,9 +4,12 @@
 //
 // "Changed" means: tracked files differ from HEAD, or HEAD moved since the last green run. The last
 // green state and the failure count live in the system temp folder, never in the repository.
+//
+// An optional argument names another repository to test, relative to the project directory
+// (settings.json passes ../onandoff-site). A missing folder is skipped.
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -19,7 +22,8 @@ try {
 } catch {
   // No or bad input: treat as a fresh session.
 }
-const root = resolve(process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd());
+const root = resolve(process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd(), process.argv[2] ?? '.');
+if (!existsSync(root)) process.exit(0); // the other repository is not checked out here
 const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 const head = git('rev-parse', 'HEAD');
@@ -53,7 +57,7 @@ const session = input.session_id ?? 'none';
 if (state.session !== session) Object.assign(state, { session, failures: 0 });
 if (state.failures >= MAX_FAILURES) {
   // Gave up for this session: let Claude stop, and tell the user.
-  process.stdout.write(JSON.stringify({ systemMessage: `Stop hook: npm test failed ${MAX_FAILURES} times in a row this session; no longer blocking.` }));
+  process.stdout.write(JSON.stringify({ systemMessage: `Stop hook: npm test in ${root} failed ${MAX_FAILURES} times in a row this session; no longer blocking.` }));
   process.exit(0);
 }
 
@@ -96,8 +100,8 @@ const failing = output
   .slice(0, 40);
 const reason = [
   run.timedOut
-    ? `npm test did not finish within ${TEST_TIMEOUT_MS / 1000} s.`
-    : `npm test failed (exit ${run.status}) after tracked files changed.`,
+    ? `npm test in ${root} did not finish within ${TEST_TIMEOUT_MS / 1000} s.`
+    : `npm test in ${root} failed (exit ${run.status}) after tracked files changed.`,
   ...failing,
   failing.length === 0 ? output.trim().split('\n').slice(-30).join('\n') : '',
   state.failures >= MAX_FAILURES

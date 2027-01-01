@@ -7,6 +7,8 @@ What the code does not show. README.md has the rest.
 - GitHub Pages serves `main` `/docs` on the custom domain https://quiettapstudio.com. The old
   https://aykutacarer.github.io/ addresses 301 there. On & Off's site is the separate repository
   `../onandoff-site`, served under `/onandoff-site/`.
+- One session, opened here, maintains both repositories. Before changing `../onandoff-site`, read its
+  CLAUDE.md, `cd` into it for git (no `git -C`), and release it with its own `site-release` skill.
 - `docs/` and `design/export/` are build output: change `src/` or `site.config.json`, run
   `npm run build`, and commit the output with the source.
 - `src/design/qts.css` is maintained here; onandoff-site adopts it byte for byte
@@ -20,7 +22,8 @@ What the code does not show. README.md has the rest.
 - `npm run build`: needs identity.json; writes `docs/` and `design/export/`.
 - `npm run preview`: uses identity.example.json, serves `preview/` on http://127.0.0.1:4173.
 - `node scripts/check-docs.mjs`: docs/ equals a fresh build, without identity.json (CI runs it).
-- A Stop hook runs `npm test` when tracked files changed and sends you back when it fails.
+- Stop hooks run `npm test` here and in `../onandoff-site` when tracked files changed there, and send
+  you back when it fails.
 - Releasing: the `site-release` skill. Work on a branch; main only moves by fast-forward.
 
 ## Rules

@@ -36,6 +36,8 @@
       "PowerShell(git stash drop*)",
       "PowerShell(git stash clear*)",
       "Read(**/identity.json)",
+      "Read(~/claude-project/onandoff-site/identity.json)",
+      "Edit(~/claude-project/onandoff-site/identity.json)",
       "Edit(/docs/CNAME)",
       "Edit(/src/CNAME)",
       "Edit(/docs/app-ads.txt)",
@@ -49,6 +51,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-tests.mjs\"",
+            "timeout": 300
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-tests.mjs\" ../onandoff-site",
             "timeout": 300
           }
         ]
