@@ -191,7 +191,7 @@ describe('header and footer', () => {
       const footer = footerOf(source);
       const bar = footer.split('<div class="footer-bar">')[1]?.split('</div>')[0];
       assert.ok(bar, path);
-      assert.equal(bar, `\n<p class="copyright">© 2026 ${config.owner} · Quiet Tap Studio</p>\n`, path);
+      assert.equal(bar, `\n<p class="copyright">© ${config.copyrightYear} ${config.owner} · Quiet Tap Studio</p>\n`, path);
       assert.match(source, /<header class="site-header" id="top"/, path);
       assert.doesNotMatch(footer, /lang-switch|footer-langs|hreflang|store-legal|back-to-top/, path);
       // The language menu is in the header on every page, never in the footer.

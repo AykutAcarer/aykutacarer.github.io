@@ -53,7 +53,7 @@ npm test          # node --test: lang, title and one h1 per page; no external UR
 
 `"listed": false` (Exit Order, until it is in the App Store) gives an app its own pages but keeps it off the home pages and footers; its `icon` and `screens` may then be `null`. To list it, set icon and screens and remove the line.
 
-`copyrightYear` in `site.config.json` (a year in quotes, now `"2026"`) is the year of the copyright line in every footer. The build never reads the clock, so the same source always builds the same `docs/` (tested with a faked clock). Change it once a year, if wanted, then run `npm run build` and commit `docs/`.
+`copyrightYear` in `site.config.json` (a year in quotes, now `"2027"`) is the year of the copyright line in every footer. The build never reads the clock, so the same source always builds the same `docs/` (tested with a faked clock). Change it once a year, if wanted, then run `npm run build` and commit `docs/`.
 
 **`identity.json`** holds the publisher details for the Impressum (same data as the On & Off site). The build refuses to run without it or with placeholder values. It is git-ignored and must never be committed; copy `identity.example.json` and fill in `name`, `street`, `postalCode`, `city`, `countryDe`, `countryEn`, `email` (required) and `phone`, `vatId` (optional). The Impressum shows the site contact address from `site.config.json`.
 

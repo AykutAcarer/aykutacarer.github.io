@@ -133,6 +133,7 @@ describe('custom domain: the move itself', () => {
 
   it('changes nothing but the domain: with the old domain (and the 1.1 texts) put back, every file is the old one, plus CNAME', () => {
     const shown = structuredClone(config);
+    shown.copyrightYear = '2026'; // the year of the frozen build
     shown.apps[0].showGooglePlay = true;
     shown.apps = shown.apps.filter((app) => app.listed !== false); // Exit Order came later: exit-order.test.mjs
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-move-'));

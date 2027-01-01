@@ -807,8 +807,8 @@ describe('On & Off "showGooglePlay" flag', () => {
     const undone = (path, file) => sha(undoRelease11(path, readFileSync(file), { play }));
     const dir = mkdtempSync(join(tmpdir(), 'apps-site-flag-'));
     try {
-      // Exit Order came after the frozen build: exit-order.test.mjs shows that it changes no other page.
-      const listed = { ...siteConfig, apps: siteConfig.apps.filter((app) => app.listed !== false) };
+      // The frozen build is of 2026. Exit Order came after it: exit-order.test.mjs shows that it changes no other page.
+      const listed = { ...siteConfig, copyrightYear: '2026', apps: siteConfig.apps.filter((app) => app.listed !== false) };
       writeSite(renderSite(listed, VALID, { year: 2026 }), dir);
       return Object.fromEntries(
         filesUnder(dir)
